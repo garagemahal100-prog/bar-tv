@@ -602,6 +602,7 @@
         r++;
       }
       return Promise.all(order.map(function (id) {
+        if (window.BAR_EXTRA && window.BAR_EXTRA.has(id)) return window.BAR_EXTRA.build(id);
         if (id === 'taps') return Promise.resolve([tapScreen()]);
         if (id === 'welcome') return Promise.resolve([welcomeScreen()]);
         if (id === 'events') return loadEvents().then(eventScreens);
@@ -655,8 +656,8 @@
       (function next() {
         if (i >= list.length) { loop(); return; }
         var s = list[i++];
-        show(s.html);
-        setTimeout(next, s.seconds * 1000);
+        var go = function (h) { show(h || s.html); setTimeout(next, s.seconds * 1000); };
+        if (s.fresh) { Promise.resolve().then(s.fresh).then(go, function () { go(); }); } else { go(); }
       })();
     });
   }
@@ -687,5 +688,6 @@
   loop();
 
   // exposed for testing in a browser
+  window.BAR_CORE = { esc: esc, cached: cached, getJSON: getJSON, espnUrl: espnUrl, ticker: ticker, dots: dots, inSeason: inSeason, LEAGUES: LEAGUES };
   window.BAR_TV = { normalizeStandings: normalizeStandings, buildScreens: buildScreens, bracketScreens: bracketScreens, loadBracket: loadBracket };
 })();

@@ -126,6 +126,33 @@ Sports data comes from ESPN's **unofficial** public JSON (no key). It can change
 | Page blank after an edit | A typo in `settings.js` (missing comma or quote); use **History** to undo |
 | Events screen missing | `workerUrl` is empty or the helper is down (expected until set up) |
 
+## Extra screens (extras.js, extras.css, trivia.js)
+
+All the newer screens live in `extras.js` so `app.js` stays small. `app.js` shares its helpers through `window.BAR_CORE` and asks `window.BAR_EXTRA` to build any screen name it does not know. A failed feed just hides that one screen.
+
+| Screen name | What it shows | Data |
+| --- | --- | --- |
+| `ourteams` | Headlines and next game for the Canes, Lightning, Bucs, Rays, then FSU football, basketball and baseball | ESPN `news?team=ID` and `teams/ID/schedule` |
+| `ontv` | Today's games with channel, start time and spread/over-under | ESPN scoreboards, day set with `dates=YYYYMMDD` in the bar's time zone |
+| `scoreboard` | Live and final scores, our teams first | same scoreboard data (refreshed right before each screen is shown) |
+| `playoffs` | NFL, NBA and NHL seeds (in-season only) plus College Football Playoff rankings (Nov to Jan) | standings `playoffSeed`, ESPN rankings |
+| `more` | Headlines from soccer, WNBA, UFC, F1, NASCAR, PGA and tennis | ESPN `news` per league |
+| `countdowns` | Next game for each team, plus holidays and big sports dates | team schedules, rules in `bigDates()` |
+| `trivia` | One question a day, answer revealed after about 60 percent of the screen time | `trivia.js` |
+| `forecast` | 5 days for Cary, NC 27513 | Open-Meteo (no key needed) |
+
+Team ids: Hurricanes 7, Lightning 20, Bucs 27, Rays 30, FSU 52 (football, basketball and baseball each use their own ESPN league path). Edit the `TEAMS` list in `extras.js` to change them.
+
+**Odds:** the On TV screen shows ESPN's DraftKings spread and over/under, for information only. Set `showOdds: false` in `settings.js` to hide it. The responsible-gambling line stays on the screen whenever odds are shown. No betting links are used.
+
+**Countdowns:** holidays are rule-based and roll forward by themselves. Sports dates in the `FIXED` list (Super Bowl, Daytona 500, Selection Sunday, Opening Day, Final Four, Masters, NFL Draft, Kentucky Derby, Indy 500, All-Star Game) are 2027 dates; past ones drop off automatically, so add next year's when they are announced. Your own dates go in `countdowns` in `settings.js`.
+
+**Trivia:** add questions at the end of the list in `trivia.js` as `["Question?", "Right answer", "Wrong 1", "Wrong 2", "Wrong 3"]`. The list starts over after the last question, and the right answer moves between A to D by itself.
+
+**Forecast:** change `WX` in `extras.js` (latitude, longitude, label) to move it. Icons are plain white line drawings so no orange shows up next to the blue.
+
+**Screens that refresh themselves:** a screen object may have a `fresh()` function. `app.js` calls it just before showing the screen, so scores and TV listings are current even late in a long rotation.
+
 ## Security notes
 
 - The repo is public by design and holds no secrets: only layouts, the beer list and public sports feeds.

@@ -22,12 +22,15 @@ window.BAR_SETTINGS = {
   workerUrl: "",
 
   // The order screens appear in. Delete a word to hide that screen.
-  // Choices: welcome, taps, nfl, nba, nhl, mlb, cfb, cbb, bracket, events, news
+  // Choices: welcome, taps, ourteams, scoreboard, ontv, nfl, nba, nhl, mlb, playoffs, cfb, cbb, bracket, more, countdowns, trivia, forecast, events, news
+  // ourteams = headlines for Canes, Lightning, Bucs, Rays and the Seminoles. scoreboard = live scores. ontv = today's games, channels and times.
+  // playoffs = playoff picture. more = other leagues (soccer, UFC, F1, golf...). countdowns = days until big games and events.
+  // trivia = a new question every day. forecast = 5-day forecast for Cary.
   // (bracket is the March Madness bracket. It only appears in March and April, once the tournament field is set.)
-  order: ["welcome", "taps", "nfl", "nba", "nhl", "mlb", "cfb", "cbb", "bracket", "events", "news"],
+  order: ["welcome", "taps", "ourteams", "scoreboard", "ontv", "nfl", "nba", "nhl", "mlb", "playoffs", "cfb", "cbb", "bracket", "more", "countdowns", "trivia", "forecast", "events", "news"],
 
   // How many seconds each kind of screen stays up
-  seconds: { welcome: 12, taps: 30, standings: 15, events: 20, news: 20 },
+  seconds: { welcome: 12, taps: 30, standings: 15, events: 20, news: 20, ourteams: 22, scoreboard: 20, ontv: 20, playoffs: 18, more: 22, countdowns: 22, trivia: 26, forecast: 20 },
 
   // Months each league shows (1 = January ... 12 = December).
   // Outside these months the league's screens are skipped.
@@ -43,6 +46,13 @@ window.BAR_SETTINGS = {
 
   // Change to true to show every league all year round
   showAlways: false,
+
+  // Show point spreads and over/under on the On TV screen (information only). Set to false to hide.
+  showOdds: true,
+
+  // Your own countdowns. Add lines like: { name: "Garage Mahal Anniversary", date: "2027-06-01" },
+  countdowns: [
+  ],
 
   // How many upcoming-event screens to show (4 events per screen)
   eventScreens: 2,
