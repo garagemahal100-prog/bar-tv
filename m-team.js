@@ -41,7 +41,10 @@
         ['1st', 'AT HOME, IN HISTORY', 'The first team ever to play a Super Bowl in its own stadium, and the first to win one there.'],
         ['7', 'BRADY RINGS', 'Tom Brady’s seventh Super Bowl ring came in Tampa. The Patriots and Steelers have won six each as entire franchises.'],
         ['0', 'BROWNS · LIONS · TEXANS · JAGUARS', 'Super Bowl appearances, so far. Tampa has two championships.'],
-        ['2-1-0-0', 'BUCS · SAINTS · FALCONS · PANTHERS', 'Super Bowl wins in the NFC South. Atlanta also managed to blow a 28-3 lead in Super Bowl LI.']
+        ['2-1-0-0', 'BUCS · SAINTS · FALCONS · PANTHERS', 'Super Bowl wins in the NFC South: Bucs 2, Saints 1, Falcons 0, Panthers 0. The division trophy case is in Tampa.'],
+        ['28-3', 'FALCONS\u2019 BIG LEAD', 'Atlanta led Super Bowl LI 28-3, lost in overtime, and still has zero Super Bowl wins. Tampa has two, and neither one needed overtime.'],
+        ['30-20', 'SAINTS, JAN. 2021', 'Brady and the Bucs beat Drew Brees and the Saints in the playoffs on the way to Super Bowl LV. It was Brees\u2019 last game. New Orleans has one Super Bowl, and their fans once wore paper bags over their heads.'],
+        ['0-2', 'PANTHERS IN SUPER BOWLS', 'Carolina lost Super Bowl XXXVIII to the Patriots and Super Bowl 50 to the Broncos, and has never won one. Tampa has two rings. Sit down, Charlotte.']
       ]
     },
     rays: {
@@ -67,6 +70,9 @@
         ['57-0', 'CLEMSON, 1993', 'The first title year. Clemson 57-0, Georgia Tech 51-0, Duke 45-7, North Carolina 33-7.'],
         ['2001 / 2013', 'MIAMI’S LAST TITLE VS. OURS', 'Miami hasn’t won a national title since 2001. FSU won its last in 2013 and hung 41 on the Hurricanes that year.'],
         ['9', 'STRAIGHT ACC TITLES', 'FSU won its first 29 ACC games and nine straight conference championships from 1992 to 2000.'],
+        ['1942', 'DUKE\u2019S ONLY ROSE BOWL', 'Duke\u2019s one Rose Bowl trip was 1942, and the game was moved to Durham because of World War II. It lost. Zero national titles and zero Heismans, and the Blue Devils are still waiting.'],
+        ['2nd', 'UNC\u2019S BEST HEISMAN RESULT', 'Charlie Justice finished runner-up in 1948 and again in 1949, and North Carolina has never had a winner. FSU has three. Carolina blue is just a sky that gave up.'],
+        ['0', 'WOLFPACK TITLES', 'NC State has never won a football national championship. FSU hung 49 on the Wolfpack in the 2013 title run. A pack of wolves that can\u2019t catch a Seminole.'],
         ['37-7', 'GATORS: STINKING REPTILES', 'The Florida Gators are stinking reptiles, and their colors are horrible. FSU beat them 37-7 in the 2013 title season.'],
         ['WORSE', 'CLEMSON’S COLORS', 'Orange and purple. Even worse than the Gators’, which takes real effort. Garnet and gold look great by comparison.']
       ]
