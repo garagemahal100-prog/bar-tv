@@ -381,12 +381,15 @@
     else if (sportsView === 'playoffs') loadStandings(stdKey).then(function (g) { body.innerHTML = renderSeeds(stdKey, g); });
     else loadMore().then(function (a) { body.innerHTML = renderMore(a); });
   }
-  var LOADERS = { tonight: loadTonight, events: loadEvents, sports: loadSports };
+  function loadGamesTab() { if (M.gamesTab) M.gamesTab($('p-games')); }
+  var TABS = ['tonight', 'events', 'sports', 'games'];
+  var LOADERS = { tonight: loadTonight, events: loadEvents, sports: loadSports, games: loadGamesTab };
   var current = 'tonight', stamp = {};
   function show(tab, force) {
     if (!LOADERS[tab]) tab = 'tonight';
     current = tab;
-    ['tonight', 'events', 'sports'].forEach(function (t) {
+    if (tab !== 'games' && M.gamesStop) M.gamesStop();
+    TABS.forEach(function (t) {
       $('p-' + t).hidden = t !== tab;
       $('t-' + t).setAttribute('aria-selected', t === tab ? 'true' : 'false');
     });
@@ -396,7 +399,7 @@
 
   function init() {
     var bn = $('barname'); if (bn) bn.textContent = String(S.barName || 'Garage Mahal').toUpperCase();
-    ['tonight', 'events', 'sports'].forEach(function (t) { $('t-' + t).addEventListener('click', function () { show(t); window.scrollTo(0, 0); }); });
+    TABS.forEach(function (t) { $('t-' + t).addEventListener('click', function () { show(t); window.scrollTo(0, 0); }); });
     $('p-sports').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
       if (b.getAttribute('data-v')) { sportsView = b.getAttribute('data-v'); loadSports(); }

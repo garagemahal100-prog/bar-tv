@@ -1,0 +1,67 @@
+/* Garage Mahal MOBILE: games tab */
+.gm-h{font:900 30px/1 'Big Shoulders Display',sans-serif;letter-spacing:.05em;color:#fff;margin:4px 0 4px}
+.gm-sub{color:#8fa0c0;font:600 15px 'Barlow Condensed',sans-serif;letter-spacing:.1em;margin:0 0 14px}
+.gm-card{display:block;width:100%;text-align:left;border:0;border-left:7px solid var(--gc,#8fbce6);border-radius:10px;background:#101a30;color:#e8eefb;padding:12px 14px;margin-bottom:10px;font-family:'Barlow Condensed',sans-serif;cursor:pointer}
+.gm-card:active{transform:scale(.98)}
+.gm-card b{display:block;font:900 26px/1.05 'Big Shoulders Display',sans-serif;letter-spacing:.04em;color:#fff}
+.gm-card span{display:block;font:500 17px/1.25 'Barlow Condensed',sans-serif;color:#b9c6e2;margin-top:3px}
+.gm-card i{display:block;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:var(--gc,#8fbce6);margin-top:6px;font-style:normal}
+.gm-top{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}
+.gm-back{border:0;background:#16213a;color:#b9c6e2;border-radius:8px;padding:7px 12px;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.12em}
+.gm-hud{display:flex;gap:8px;margin:0 0 8px}
+.gm-hud div{flex:1;background:#0f1520;border-radius:8px;padding:6px 4px;text-align:center}
+.gm-hud b{display:block;font:900 26px/1 'Big Shoulders Display',sans-serif;color:#fff}
+.gm-hud small{display:block;font:700 11px 'Barlow Condensed',sans-serif;letter-spacing:.16em;color:#8fa0c0}
+.gm-btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;margin:10px 0 0;background:#8fbce6;color:#0b1220;font:900 24px 'Big Shoulders Display',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.gm-btn.alt{background:#16213a;color:#d9e3f7}
+.gm-btn:active{transform:scale(.98)}
+.gm-big{font:900 64px/1 'Big Shoulders Display',sans-serif;color:#f4c15a;text-align:center;margin:12px 0 2px}
+.gm-msg{text-align:center;font:700 22px/1.2 'Barlow Condensed',sans-serif;color:#e8eefb;margin:4px 0}
+.gm-new{color:#8fe3a3}
+.gm-box{background:#0f1520;border-radius:14px;padding:14px;margin-bottom:10px}
+.gm-box .pens{margin-top:12px}
+
+/* pennant tap */
+.pen,button.pen{cursor:pointer}
+button.pen{border:0}
+.pt-area{position:relative;height:430px;overflow:hidden;border-radius:12px;background:linear-gradient(#0d1426,#0b1220);border:2px solid #26324d;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pt-p{position:absolute;width:58px;height:66px;display:flex;justify-content:center;padding-top:7px;clip-path:polygon(0 0,100% 0,50% 100%);font:900 12px/1 'Big Shoulders Display',sans-serif;letter-spacing:.03em;cursor:pointer}
+.pt-p.canes{background:#cc0000;color:#fff}.pt-p.bolts{background:#00205b;color:#fff}.pt-p.bucs{background:#5b6770;color:#fff}.pt-p.rays{background:#092c5c;color:#8fbce6}.pt-p.noles{background:#782f40;color:#f3e9d2}
+.pt-pop{position:absolute;font:900 24px 'Big Shoulders Display',sans-serif;pointer-events:none;animation:ptp .7s ease-out forwards}
+@keyframes ptp{to{transform:translateY(-34px);opacity:0}}
+.pt-bad{animation:shk .25s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* tap pour */
+.tp-wrap{display:flex;justify-content:center;gap:18px;align-items:flex-end;margin:6px 0 4px}
+.tp-glass{position:relative;width:132px;height:260px;border:4px solid #c9d6ee;border-top-width:0;border-radius:0 0 22px 22px;background:rgba(255,255,255,.04);overflow:visible}
+.tp-beer{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#f6b93b,#d9820b);border-radius:0 0 16px 16px}
+.tp-foam{position:absolute;left:-4px;right:-4px;height:16px;background:#fff7e0;border-radius:10px 10px 4px 4px;bottom:0;display:none}
+.tp-line{position:absolute;left:-18px;right:-18px;height:0;border-top:3px dashed #ff4d5a;z-index:2}
+.tp-line:after{content:"FILL TO HERE";position:absolute;right:-4px;top:-20px;font:700 11px 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:#ff4d5a}
+.tp-hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;height:84px;font-size:30px;background:#f4c15a}
+.tp-hold.on{background:#ff9f1c}
+
+/* roulette */
+.rl-pen{margin:6px auto 0;width:130px;height:146px;clip-path:polygon(0 0,100% 0,50% 100%);display:flex;justify-content:center;padding-top:16px;font:900 28px/1 'Big Shoulders Display',sans-serif;letter-spacing:.03em}
+.rl-pen.canes{background:#cc0000;color:#fff}.rl-pen.bolts{background:#00205b;color:#fff}.rl-pen.bucs{background:#5b6770;color:#fff}.rl-pen.rays{background:#092c5c;color:#8fbce6}.rl-pen.noles{background:#782f40;color:#f3e9d2}
+.rl-pen.q{background:#26324d;color:#8fa0c0}
+.rl-txt{min-height:112px;text-align:center;font:700 24px/1.2 'Barlow Condensed',sans-serif;color:#fff;padding:10px 6px}
+.rl-txt.spin{color:#6f7fa3}
+
+/* bingo */
+.bg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.bg-c{aspect-ratio:1;border:2px solid #2a3750;border-radius:8px;background:#0f1520;color:#dbe4f7;padding:2px;font:700 12px/1.1 'Barlow Condensed',sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;word-break:break-word}
+.bg-c.on{background:#ff4d5a;border-color:#ff4d5a;color:#fff}
+.bg-c.free{background:#1a1d12;border-color:#f4c15a;color:#f4c15a}
+.bg-c.win{background:#f4c15a;border-color:#f4c15a;color:#0b1220}
+.bg-hd{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:5px;text-align:center;font:900 28px/1 'Big Shoulders Display',sans-serif;color:#8fbce6}
+.bg-win{background:#f4c15a;color:#0b1220;border-radius:10px;text-align:center;font:900 40px/1.1 'Big Shoulders Display',sans-serif;padding:8px;margin-bottom:8px}
+
+/* trivia */
+.tv-q{font:700 24px/1.2 'Barlow Condensed',sans-serif;color:#fff;margin:6px 0 12px;min-height:60px}
+.tv-a{display:block;width:100%;text-align:left;border:2px solid #2a3750;background:#0f1520;color:#e8eefb;border-radius:10px;padding:12px 14px;margin-bottom:8px;font:700 20px/1.15 'Barlow Condensed',sans-serif}
+.tv-a.ok{background:#1f6f3c;border-color:#8fe3a3;color:#fff}
+.tv-a.no{background:#7a1f2a;border-color:#ff4d5a;color:#fff}
+.tv-bar{height:8px;background:#16213a;border-radius:6px;overflow:hidden;margin:0 0 6px}
+.tv-bar i{display:block;height:100%;width:100%;background:#8fbce6;transition:width .25s linear}

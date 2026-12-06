@@ -1,0 +1,328 @@
+/* Garage Mahal MOBILE: Games tab. Five quick games. Best scores are saved on the phone only (no accounts, no server). */
+(function () {
+  'use strict';
+  var M = window.M, esc = M.esc;
+  if (!M) return;
+  var root = null, cleanups = [];
+
+  function best(k) { try { return Number(localStorage.getItem('barm:best:' + k)) || 0; } catch (e) { return 0; } }
+  function setBest(k, v) {
+    if (v > best(k)) { try { localStorage.setItem('barm:best:' + k, String(v)); } catch (e) { /* ignore */ } return true; }
+    return false;
+  }
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function later(fn, ms) { var id = setTimeout(fn, ms); cleanups.push(function () { clearTimeout(id); }); return id; }
+  function every(fn, ms) { var id = setInterval(fn, ms); cleanups.push(function () { clearInterval(id); }); return id; }
+  function stop() { cleanups.forEach(function (f) { try { f(); } catch (e) { /* ignore */ } }); cleanups = []; }
+  M.gamesStop = stop;
+  function $(s) { return root.querySelector(s); }
+  function view(html) { stop(); root.innerHTML = html; }
+  function focusGame() { var hd = document.querySelector('.hd'); var y = hd ? hd.offsetHeight : 0; if (window.scrollY < y) window.scrollTo(0, y); }
+
+  var TEAMS = {
+    canes: { n: 'CANES' }, bolts: { n: 'BOLTS' }, bucs: { n: 'BUCS' }, rays: { n: 'RAYS' }, noles: { n: 'NOLES' }
+  };
+  var TKEYS = ['canes', 'bolts', 'bucs', 'rays', 'noles'];
+  function backBar(title) {
+    return '<div class="gm-top"><button class="gm-back" data-go="menu">&larr; GAMES</button><div class="muted" style="font:700 14px \'Barlow Condensed\',sans-serif;letter-spacing:.14em">' + esc(title) + '</div></div>';
+  }
+  function wireBack() {
+    var b = root.querySelector('[data-go=menu]');
+    if (b) b.addEventListener('click', menu);
+  }
+
+  /* ================= MENU ================= */
+  var LIST = [
+    ['pt', 'PENNANT TAP', 'Pennants rain down. Tap your team’s, dodge the rest. 30 seconds.', '#cc0000', function () { return 'BEST ' + Math.max.apply(null, TKEYS.map(function (k) { return best('pt:' + k); })); }, pennantTap],
+    ['tp', 'TAP POUR', 'Hold to pour, let go at the line. Don’t spill. Five pints.', '#f4c15a', function () { return 'BEST ' + best('tp') + ' / 500'; }, tapPour],
+    ['rl', 'TRASH TALK ROULETTE', 'Spin for a random team and a random jab. Pass the phone around.', '#ff4fa3', function () { return 'NO SCORE, JUST DAMAGE'; }, roulette],
+    ['bg', 'BAR BINGO', 'A card of things that happen on game night. Tap them as they happen.', '#52e5ff', function () { return 'FIRST ROW WINS BRAGGING RIGHTS'; }, bingo],
+    ['tv', 'SPORTS TRIVIA', 'Ten questions, fifteen seconds each. Faster answers score more.', '#8fe3a3', function () { return 'BEST ' + best('tv') + ' / 1500'; }, trivia]
+  ];
+  function menu() {
+    var h = '<div class="gm-h">GAMES</div><div class="gm-sub">QUICK PLAYS WHILE YOU WAIT ON THE NEXT ROUND</div>';
+    LIST.forEach(function (g, i) {
+      h += '<button class="gm-card" style="--gc:' + g[3] + '" data-i="' + i + '"><b>' + g[1] + '</b><span>' + g[2] + '</span><i>' + esc(g[4]()) + '</i></button>';
+    });
+    h += '<div class="credit" style="margin-top:12px">BEST SCORES ARE SAVED ON THIS PHONE ONLY</div>';
+    view(h);
+    root.querySelectorAll('.gm-card').forEach(function (b) {
+      b.addEventListener('click', function () { LIST[+b.getAttribute('data-i')][5](); focusGame(); });
+    });
+  }
+
+  /* ================= PENNANT TAP ================= */
+  function pennantTap() {
+    var h = backBar('PENNANT TAP') + '<div class="gm-box"><div class="gm-msg">PICK YOUR TEAM</div><div class="gm-sub" style="text-align:center;margin:2px 0 0">TAP YOUR PENNANTS. TAP ANOTHER TEAM’S AND YOU LOSE 2.</div><nav class="pens">';
+    TKEYS.forEach(function (k) { h += '<button class="pen ' + k + '" data-t="' + k + '">' + TEAMS[k].n + '</button>'; });
+    h += '</nav></div>';
+    view(h); wireBack(); focusGame();
+    root.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { ptPlay(b.getAttribute('data-t')); }); });
+  }
+  function ptPlay(team) {
+    var T = 30, score = 0, left = T, items = [], over = false;
+    view(backBar('PENNANT TAP') +
+      '<div class="gm-hud"><div><b id="pt-s">0</b><small>SCORE</small></div><div><b id="pt-t">' + T + '</b><small>SECONDS</small></div><div><b>' + TEAMS[team].n + '</b><small>YOUR TEAM</small></div></div>' +
+      '<div class="pt-area" id="pt-a"></div>');
+    wireBack(); focusGame();
+    var area = $('#pt-a'), t0 = performance.now(), last = t0, spawnAt = 0, raf = 0;
+    cleanups.push(function () { over = true; cancelAnimationFrame(raf); });
+    function pop(x, y, txt, col) {
+      var d = document.createElement('div'); d.className = 'pt-pop'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = col; d.textContent = txt;
+      area.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 700);
+    }
+    function spawn(elapsed) {
+      var w = area.clientWidth || 340, own = Math.random() < 0.42, k = own ? team : TKEYS[rnd(5)];
+      var el = document.createElement('div'); el.className = 'pt-p ' + k; el.textContent = TEAMS[k].n;
+      var x = rnd(Math.max(1, w - 60)); el.style.left = x + 'px'; el.style.top = '-70px';
+      var it = { el: el, k: k, y: -70, v: 120 + elapsed * 6 + rnd(50) };
+      el.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        if (over || it.dead) return; it.dead = true;
+        if (it.k === team) { score += 1; pop(x, it.y, '+1', '#8fe3a3'); }
+        else { score = Math.max(0, score - 2); pop(x, it.y, '-2', '#ff4d5a'); area.classList.remove('pt-bad'); void area.offsetWidth; area.classList.add('pt-bad'); }
+        $('#pt-s').textContent = score;
+        if (el.parentNode) el.parentNode.removeChild(el);
+      });
+      area.appendChild(el); items.push(it);
+    }
+    function frame(now) {
+      if (over) return;
+      var dt = Math.min(0.05, (now - last) / 1000); last = now;
+      var elapsed = (now - t0) / 1000; left = Math.max(0, T - elapsed);
+      $('#pt-t').textContent = Math.ceil(left);
+      if (elapsed >= spawnAt && items.length < 22) { spawn(elapsed); spawnAt = elapsed + Math.max(0.32, 0.72 - elapsed * 0.012); }
+      var hgt = area.clientHeight || 430;
+      items = items.filter(function (it) {
+        if (it.dead) return false;
+        it.y += it.v * dt; it.el.style.top = it.y + 'px';
+        if (it.y > hgt) { if (it.el.parentNode) it.el.parentNode.removeChild(it.el); return false; }
+        return true;
+      });
+      if (left <= 0) return end();
+      raf = requestAnimationFrame(frame);
+    }
+    function end() {
+      over = true;
+      var isNew = setBest('pt:' + team, score);
+      area.innerHTML = '<div style="padding-top:70px"><div class="gm-msg">TIME</div><div class="gm-big">' + score + '</div><div class="gm-msg ' + (isNew ? 'gm-new' : '') + '">' + (isNew ? 'NEW BEST FOR ' + TEAMS[team].n : 'BEST FOR ' + TEAMS[team].n + ': ' + best('pt:' + team)) + '</div></div>' +
+        '<div style="padding:0 14px"><button class="gm-btn" id="pt-again">Play again</button><button class="gm-btn alt" id="pt-team">Change team</button></div>';
+      $('#pt-again').addEventListener('click', function () { ptPlay(team); });
+      $('#pt-team').addEventListener('click', pennantTap);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  /* ================= TAP POUR ================= */
+  function tapPour() {
+    var round = 0, total = 0, ROUNDS = 5;
+    view(backBar('TAP POUR') +
+      '<div class="gm-hud"><div><b id="tp-r">1/5</b><small>PINT</small></div><div><b id="tp-s">0</b><small>SCORE</small></div></div>' +
+      '<div class="tp-wrap"><div class="tp-glass" id="tp-g"><div class="tp-line" id="tp-l"></div><div class="tp-beer" id="tp-b"></div><div class="tp-foam" id="tp-f"></div></div></div>' +
+      '<div class="gm-msg" id="tp-m">HOLD THE BUTTON TO POUR</div>' +
+      '<button class="gm-btn tp-hold" id="tp-h">HOLD TO POUR</button>' +
+      '<button class="gm-btn alt" id="tp-n" style="display:none">Next pint</button>');
+    wireBack();
+    var level = 0, target = 70, pouring = false, raf = 0, last = 0, done = false, locked = false;
+    cleanups.push(function () { cancelAnimationFrame(raf); });
+    var beer = $('#tp-b'), foam = $('#tp-f'), line = $('#tp-l'), msg = $('#tp-m'), hold = $('#tp-h'), nextB = $('#tp-n');
+    function draw() {
+      beer.style.height = Math.min(level, 100) + '%';
+      foam.style.display = level > 3 ? 'block' : 'none';
+      foam.style.bottom = 'calc(' + Math.min(level, 100) + '% - 6px)';
+    }
+    function startRound() {
+      level = 0; done = false; locked = false; pouring = false;
+      target = 55 + rnd(36); line.style.bottom = target + '%';
+      $('#tp-r').textContent = (round + 1) + '/' + ROUNDS;
+      msg.textContent = 'HOLD THE BUTTON TO POUR'; msg.style.color = ''; hold.style.display = 'block'; nextB.style.display = 'none'; draw();
+    }
+    function finish(spilled) {
+      done = true; pouring = false; hold.classList.remove('on');
+      var diff = Math.abs(level - target), pts = spilled ? 0 : Math.max(0, Math.round(100 - diff * 4.5));
+      total += pts; $('#tp-s').textContent = total;
+      msg.textContent = spilled ? 'SPILLED! 0 POINTS' : (diff <= 2 ? 'PERFECT POUR! ' : diff <= 6 ? 'NICE ONE. ' : 'CLOSE-ISH. ') + pts + ' POINTS';
+      msg.style.color = spilled ? '#ff4d5a' : '#8fe3a3';
+      hold.style.display = 'none'; round++;
+      if (round >= ROUNDS) {
+        var isNew = setBest('tp', total);
+        later(function () {
+          msg.innerHTML = 'FINAL: ' + total + ' / 500<br><span class="' + (isNew ? 'gm-new' : '') + '">' + (isNew ? 'NEW BEST!' : 'BEST: ' + best('tp')) + '</span>';
+          nextB.textContent = 'Play again'; nextB.style.display = 'block'; nextB.onclick = tapPour;
+        }, 900);
+      } else { nextB.textContent = 'Next pint'; nextB.style.display = 'block'; nextB.onclick = startRound; }
+    }
+    function frame(now) {
+      if (pouring && !done) {
+        var dt = Math.min(0.05, (now - last) / 1000), speed = 38 + round * 9;
+        level += speed * dt; draw();
+        if (level >= 100) { level = 100; draw(); finish(true); }
+      }
+      last = now; raf = requestAnimationFrame(frame);
+    }
+    function down(e) { e.preventDefault(); if (done || locked) return; pouring = true; last = performance.now(); hold.classList.add('on'); msg.textContent = 'POURING...'; msg.style.color = ''; }
+    function up(e) { if (e) e.preventDefault(); if (!pouring || done) return; locked = true; finish(false); }
+    hold.addEventListener('pointerdown', down);
+    hold.addEventListener('pointerup', up); hold.addEventListener('pointercancel', up); hold.addEventListener('pointerleave', up);
+    hold.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    startRound(); raf = requestAnimationFrame(frame);
+  }
+  /* ================= TRASH TALK ROULETTE ================= */
+  var JABS = {
+    canes: [
+      'Toronto hasn’t won a Cup since 1967. Carolina has two. Take a number.',
+      'The Rangers haven’t lifted the Cup since 1994. The Canes have two since.',
+      'Canes: two Stanley Cups. Sabres, Canucks and Sharks: zero.',
+      'The 2006 Cup was the first major pro championship in North Carolina history.'
+    ],
+    bolts: [
+      'Three Cups since 2004. Toronto has none since 1967.',
+      'Back-to-back champs in 2020 and 2021. Your team can barely do back-to-back nights.',
+      'Tampa beat Montreal in five games in the 2021 Final. Montreal has 24 Cups and still went home.',
+      'Four trips to the Cup Final in eight years. Most teams never get one.'
+    ],
+    bucs: [
+      'Two Super Bowls. The Browns, Lions, Texans and Jaguars have never even played in one, so far.',
+      'First team ever to win a Super Bowl in its own stadium.',
+      'Atlanta led 28-3 and lost. Tampa has two rings.',
+      'Carolina is 0-2 in Super Bowls. Sit down, Charlotte.',
+      'The Saints have one ring and a history of fans wearing paper bags.'
+    ],
+    rays: [
+      'Won 98 games and the AL East on the 26th-biggest payroll in baseball.',
+      'Swept the Yankees, who have 27 championships, in the 2026 Division Series.',
+      'Three AL pennants: 2008, 2020 and 2026.'
+    ],
+    noles: [
+      'Three national titles. UNC, Duke and NC State have zero football titles combined.',
+      'Three Heismans. UNC, Duke and NC State: zero.',
+      'Clemson got hit 57-0 in 1993 and 51-14 in 2013. And their colors are even worse than the Gators’.',
+      'The Florida Gators are stinking reptiles, and their colors are horrible.',
+      'Duke’s one Rose Bowl was in 1942, and they had to play it in Durham.',
+      'UNC’s Charlie Justice was Heisman runner-up twice. North Carolina has never had a winner.',
+      'NC State has never won a football national title. A pack of wolves that can’t catch a Seminole.',
+      'Miami hasn’t won a title since 2001. FSU hung 41 on them in 2013.'
+    ]
+  };
+  var lastJab = '';
+  function roulette() {
+    view(backBar('TRASH TALK ROULETTE') +
+      '<div class="gm-box"><div class="rl-pen q" id="rl-p">?</div><div class="rl-txt" id="rl-t">Hit the button. Somebody’s getting it.</div></div>' +
+      '<button class="gm-btn" id="rl-go">Spin</button><button class="gm-btn alt" id="rl-sh" style="display:none">Share this jab</button>');
+    wireBack();
+    var spinning = false, share = $('#rl-sh');
+    function setCard(k, txt, sp) {
+      var p = $('#rl-p'); p.className = 'rl-pen ' + k; p.textContent = TEAMS[k].n;
+      var t = $('#rl-t'); t.textContent = txt; t.className = 'rl-txt' + (sp ? ' spin' : '');
+    }
+    $('#rl-go').addEventListener('click', function () {
+      if (spinning) return; spinning = true; share.style.display = 'none';
+      var n = 0, total = 14, k = TKEYS[rnd(5)], jab = '';
+      (function tick() {
+        k = TKEYS[rnd(5)];
+        var arr = JABS[k], j = arr[rnd(arr.length)];
+        if (n >= total) {
+          for (var tries = 0; tries < 6 && j === lastJab; tries++) j = arr[rnd(arr.length)];
+          lastJab = j; setCard(k, j, false); spinning = false;
+          if (navigator.share) { share.style.display = 'block'; share.onclick = function () { navigator.share({ text: TEAMS[k].n + ': ' + j + ' garagemahalbeers.com/m.html' }).catch(function () { /* cancelled */ }); }; }
+          return;
+        }
+        setCard(k, j, true); n++;
+        later(tick, 60 + n * 14);
+      })();
+    });
+  }
+
+  /* ================= BAR BINGO ================= */
+  var BINGO = [
+    'Someone yells at the TV', 'Overtime', 'Bad ref call', 'Replay review', 'Beer gets spilled', 'Group chat blows up', 'Commercial break runs long',
+    'Someone checks fantasy', 'Hot take from the end of the bar', 'Dead silence at a big moment', 'High five with a stranger', 'Someone says “I knew it”',
+    'Announcer says “unbelievable”', 'Fight song sung off-key', 'Gators joke', 'Another round ordered', 'Phone dies', 'Rally towel',
+    'Kicker misses', 'Power play', 'Someone leaves early', 'Fan stands up for no reason', 'Goalie gets pulled', 'Walk-off anything',
+    'Someone says “this team always chokes”', 'Pitching change', 'Fumble', 'Slow-mo replay', 'Jersey from 2009', 'Pizza arrives',
+    'Someone explains the rules', 'Big upset', 'Fight breaks out (on the ice)', 'Timeout right before the play', 'Chant starts', 'Mascot on screen',
+    'Cheers for the other team’s loss', 'Heckling the visiting team', 'Penalty flag', 'Clutch shot'
+  ];
+  function bingo() {
+    var st = null;
+    try { st = JSON.parse(localStorage.getItem('barm:bingo') || 'null'); } catch (e) { st = null; }
+    if (!st || !st.c || st.c.length !== 25) st = newCard();
+    function newCard() {
+      var c = shuffle(BINGO).slice(0, 24); c.splice(12, 0, 'FREE SPACE');
+      var s = { c: c, m: [12] }; save(s); return s;
+    }
+    function save(s) { try { localStorage.setItem('barm:bingo', JSON.stringify(s)); } catch (e) { /* ignore */ } }
+    function lines() {
+      var L = [], i; for (i = 0; i < 5; i++) { L.push([0, 1, 2, 3, 4].map(function (x) { return i * 5 + x; })); L.push([0, 1, 2, 3, 4].map(function (x) { return x * 5 + i; })); }
+      L.push([0, 6, 12, 18, 24]); L.push([4, 8, 12, 16, 20]); return L;
+    }
+    function render() {
+      var win = {}, won = false;
+      lines().forEach(function (l) { if (l.every(function (i) { return st.m.indexOf(i) >= 0; })) { won = true; l.forEach(function (i) { win[i] = 1; }); } });
+      var h = backBar('BAR BINGO') + (won ? '<div class="bg-win">BINGO!</div>' : '') + '<div class="bg-hd"><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></div><div class="bg-grid">';
+      st.c.forEach(function (t, i) {
+        var on = st.m.indexOf(i) >= 0;
+        h += '<button class="bg-c' + (i === 12 ? ' free' : '') + (on && i !== 12 ? ' on' : '') + (win[i] ? ' win' : '') + '" data-i="' + i + '">' + esc(t) + '</button>';
+      });
+      h += '</div><div class="gm-sub" style="text-align:center;margin-top:10px">TAP A SQUARE WHEN IT HAPPENS</div><button class="gm-btn alt" id="bg-new">New card</button>';
+      view(h); wireBack();
+      root.querySelectorAll('.bg-c').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var i = +b.getAttribute('data-i'); if (i === 12) return;
+          var p = st.m.indexOf(i); if (p >= 0) st.m.splice(p, 1); else st.m.push(i);
+          save(st); render();
+        });
+      });
+      $('#bg-new').addEventListener('click', function () { st = newCard(); render(); });
+    }
+    render();
+  }
+
+  /* ================= SPORTS TRIVIA ================= */
+  function trivia() {
+    var bank = (window.BAR_TRIVIA || []).slice(0, 163);
+    if (bank.length < 10) { view(backBar('SPORTS TRIVIA') + '<div class="empty">Trivia isn’t loaded right now.<br>Try again in a minute.</div>'); wireBack(); return; }
+    var qs = shuffle(bank).slice(0, 10), i = 0, score = 0, right = 0, LIM = 15;
+    function ask() {
+      if (i >= qs.length) return end();
+      var q = qs[i], opts = shuffle(q.slice(1)), t0 = Date.now(), answered = false;
+      view(backBar('SPORTS TRIVIA') +
+        '<div class="gm-hud"><div><b>' + (i + 1) + '/10</b><small>QUESTION</small></div><div><b>' + score + '</b><small>SCORE</small></div><div><b id="tv-t">' + LIM + '</b><small>SECONDS</small></div></div>' +
+        '<div class="tv-bar"><i id="tv-b"></i></div><div class="tv-q">' + esc(q[0]) + '</div>' +
+        opts.map(function (o, k) { return '<button class="tv-a" data-k="' + k + '">' + esc(o) + '</button>'; }).join(''));
+      wireBack();
+      var btns = root.querySelectorAll('.tv-a');
+      function reveal(pick) {
+        if (answered) return; answered = true;
+        var left = Math.max(0, LIM - (Date.now() - t0) / 1000), ok = pick >= 0 && opts[pick] === q[1];
+        if (ok) { right++; score += 100 + Math.round(left / LIM * 50); }
+        btns.forEach(function (b, k) { if (opts[k] === q[1]) b.classList.add('ok'); else if (k === pick) b.classList.add('no'); b.disabled = true; });
+        later(function () { i++; ask(); }, ok ? 1000 : 1700);
+      }
+      btns.forEach(function (b) { b.addEventListener('click', function () { reveal(+b.getAttribute('data-k')); }); });
+      every(function () {
+        if (answered) return;
+        var left = Math.max(0, LIM - (Date.now() - t0) / 1000);
+        var tt = $('#tv-t'), bb = $('#tv-b'); if (tt) tt.textContent = Math.ceil(left); if (bb) bb.style.width = (left / LIM * 100) + '%';
+        if (left <= 0) reveal(-1);
+      }, 250);
+    }
+    function end() {
+      var isNew = setBest('tv', score);
+      var grade = right >= 9 ? 'HALL OF FAMER' : right >= 7 ? 'ALL-STAR' : right >= 5 ? 'STARTER' : right >= 3 ? 'BENCH WARMER' : 'STILL IN THE PARKING LOT';
+      view(backBar('SPORTS TRIVIA') + '<div class="gm-box"><div class="gm-msg">' + grade + '</div><div class="gm-big">' + score + '</div><div class="gm-msg">' + right + ' OF 10 RIGHT</div><div class="gm-msg ' + (isNew ? 'gm-new' : '') + '">' + (isNew ? 'NEW BEST!' : 'BEST: ' + best('tv')) + '</div></div>' +
+        '<button class="gm-btn" id="tv-again">Play again</button>');
+      wireBack(); $('#tv-again').addEventListener('click', trivia);
+    }
+    ask();
+  }
+
+  /* ================= hook into the page ================= */
+  M.gamesTab = function (el) {
+    root = el;
+    if (el.getAttribute('data-ready')) return;
+    el.setAttribute('data-ready', '1');
+    menu();
+  };
+})();
