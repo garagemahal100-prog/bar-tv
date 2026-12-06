@@ -353,8 +353,8 @@
   function trivia() {
     var bank = window.BAR_TRIVIA || [];
     if (!bank.length) return Promise.resolve([]);
-    var d = todayNum() - dayNum(2026, 1, 1), q = bank[((d % bank.length) + bank.length) % bank.length];
-    var pos = ((d % 4) + 4) % 4, opts = q.slice(1, 5).slice(1);
+    var slot = Math.floor(Date.now() / 1800000), idx = slot % bank.length, q = bank[idx];
+    var pos = (idx * 3 + (idx >> 2)) % 4, opts = q.slice(1, 5).slice(1);
     opts.splice(pos, 0, q[1]);
     var total = secs('trivia', 26), reveal = Math.round(total * 0.6);
     var items = opts.map(function (o, i) {
@@ -363,7 +363,8 @@
     }).join('');
     return Promise.resolve([{
       section: 2, seconds: total,
-      html: shell('tr', 'TRIVIA TIME', 'QUESTION OF THE DAY', '<div class="tr-q">' + esc(q[0]) + '</div><div class="tr-opts">' + items + '</div><div class="tr-bar"><i style="animation-duration:' + reveal + 's"></i></div>' +
+      fresh: function () { return trivia().then(function (r) { return r[0] ? r[0].html : null; }); },
+      html: shell('tr', 'TRIVIA TIME', 'NEW QUESTION EVERY 30 MIN', '<div class="tr-q">' + esc(q[0]) + '</div><div class="tr-opts">' + items + '</div><div class="tr-bar"><i style="animation-duration:' + reveal + 's"></i></div>' +
         '<div class="tr-hint">ANSWER REVEALED SOON</div>', 2)
     }]);
   }

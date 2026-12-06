@@ -1,4 +1,4 @@
-/* Daily trivia. One question per day, in order. Add more at the end:
+/* Daily trivia. A new question every 30 minutes, in order. Add more at the end:
    ["Question?", "Right answer", "Wrong 1", "Wrong 2", "Wrong 3"],
    The right answer moves around on its own. */
 window.BAR_TRIVIA = [

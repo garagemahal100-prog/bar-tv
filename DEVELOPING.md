@@ -138,7 +138,7 @@ All the newer screens live in `extras.js` so `app.js` stays small. `app.js` shar
 | `playoffs` | NFL, NBA and NHL seeds (in-season only) plus College Football Playoff rankings (Nov to Jan) | standings `playoffSeed`, ESPN rankings |
 | `more` | Headlines from soccer, WNBA, UFC, F1, NASCAR, PGA and tennis | ESPN `news` per league |
 | `countdowns` | Next game for each team, plus holidays and big sports dates | team schedules, rules in `bigDates()` |
-| `trivia` | One question a day, answer revealed after about 60 percent of the screen time | `trivia.js` |
+| `trivia` | A new question every 30 minutes (on the hour and half hour), answer revealed after about 60 percent of the screen time | `trivia.js` |
 | `forecast` | 5 days for Cary, NC 27513 | Open-Meteo (no key needed) |
 
 Team ids: Hurricanes 7, Lightning 20, Bucs 27, Rays 30, FSU 52 (football, basketball and baseball each use their own ESPN league path). Edit the `TEAMS` list in `extras.js` to change them.
@@ -147,7 +147,7 @@ Team ids: Hurricanes 7, Lightning 20, Bucs 27, Rays 30, FSU 52 (football, basket
 
 **Countdowns:** holidays are rule-based and roll forward by themselves. Sports dates in the `FIXED` list (Super Bowl, Daytona 500, Selection Sunday, Opening Day, Final Four, Masters, NFL Draft, Kentucky Derby, Indy 500, All-Star Game) are 2027 dates; past ones drop off automatically, so add next year's when they are announced. Your own dates go in `countdowns` in `settings.js`.
 
-**Trivia:** add questions at the end of the list in `trivia.js` as `["Question?", "Right answer", "Wrong 1", "Wrong 2", "Wrong 3"]`. The list starts over after the last question, and the right answer moves between A to D by itself.
+**Trivia:** add questions at the end of the list in `trivia.js` as `["Question?", "Right answer", "Wrong 1", "Wrong 2", "Wrong 3"]`. The questions go in order, one per half hour, and the list starts over after the last one (64 questions is about 32 hours, so add more to avoid repeats). The right answer moves between A to D by itself.
 
 **Forecast:** change `WX` in `extras.js` (latitude, longitude, label) to move it. Icons are plain white line drawings so no orange shows up next to the blue.
 
