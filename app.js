@@ -666,10 +666,12 @@
   }
 
   function fit() {
-    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var de = document.documentElement;
+    var w = de.clientWidth || window.innerWidth, h = de.clientHeight || window.innerHeight;
+    var s = Math.min(w / 1920, h / 1080);
     STAGE.style.transform = 'scale(' + s + ')';
-    STAGE.style.left = ((window.innerWidth - 1920 * s) / 2) + 'px';
-    STAGE.style.top = ((window.innerHeight - 1080 * s) / 2) + 'px';
+    STAGE.style.left = ((w - 1920 * s) / 2) + 'px';
+    STAGE.style.top = ((h - 1080 * s) / 2) + 'px';
   }
 
   function nightlyReload() {
@@ -685,6 +687,9 @@
   }
 
   window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  window.addEventListener('load', fit);
+  setInterval(fit, 2000);
   fit();
   show(loadingScreen());
   nightlyReload();

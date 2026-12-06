@@ -10,10 +10,12 @@
   var PAGES = [['month', 22], ['week', 22], ['agenda', 22], ['todo', 16], ['rem', 16]];
 
   function fit() {
-    var k = Math.min(innerWidth / 1920, innerHeight / 1080);
-    stage.style.transform = 'translate(' + ((innerWidth - 1920 * k) / 2) + 'px,' + ((innerHeight - 1080 * k) / 2) + 'px) scale(' + k + ')';
+    var de = document.documentElement;
+    var w = de.clientWidth || innerWidth, h = de.clientHeight || innerHeight;
+    var k = Math.min(w / 1920, h / 1080);
+    stage.style.transform = 'translate(' + ((w - 1920 * k) / 2) + 'px,' + ((h - 1080 * k) / 2) + 'px) scale(' + k + ')';
   }
-  fit(); window.addEventListener('resize', fit);
+  fit(); window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit); window.addEventListener('load', fit); setInterval(fit, 2000);
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function p2(n) { return n < 10 ? '0' + n : '' + n; }
