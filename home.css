@@ -117,3 +117,4 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .ag-day h3{display:flex;align-items:center;justify-content:space-between}
 .wx-r{display:flex;align-items:center;gap:8px;font:700 32px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#cfd3df}
 .hm-wx.s span{display:none}
+/* v2 */
