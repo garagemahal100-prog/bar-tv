@@ -397,6 +397,37 @@
     for (var i = 0; i < n.length; i++) n[i].textContent = left(Number(n[i].getAttribute('data-t')));
   }, 30000);
 
+  /* ---- who wins tonight? (needs S.pollUrl, see worker/worker.js) ---- */
+  function poll() {
+    var base = (S.pollUrl || '').replace(/\/$/, '');
+    if (!base) return Promise.resolve([]);
+    return fetch(base + '/poll', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var total = secs('poll', 20), r = j.record || { all: { w: 0, l: 0 }, week: { w: 0, l: 0 } };
+      var rec = '<div class="po-rec"><div><b>BAR\'S RECORD</b><span>ALL TIME</span><em>' + r.all.w + '-' + r.all.l + '</em></div><div><b>&nbsp;</b><span>THIS WEEK</span><em>' + r.week.w + '-' + r.week.l + '</em></div></div>';
+      var g = j.game, main;
+      if (!g) {
+        main = '<div class="po-none">NO GAME TO PICK RIGHT NOW</div>';
+      } else {
+        var v = j.votes || { a: 0, h: 0 }, t = (v.a || 0) + (v.h || 0), pa = t ? Math.round(100 * v.a / t) : 50, ph = t ? 100 - pa : 50;
+        var final = g.st === 'post', st = j.open ? 'VOTING OPEN UNTIL KICKOFF' : final ? 'FINAL' : 'VOTING CLOSED - GAME ON';
+        function side(tm, pct, k) {
+          var w = final && Number(tm.s) > Number(k === 'a' ? g.h.s : g.a.s);
+          return '<div class="po-t' + (w ? ' win' : '') + '"><div class="po-n">' + (tm.rk ? '<small>#' + esc(tm.rk) + '</small> ' : '') + esc(tm.n) + '</div>' +
+            (j.open || !final ? '' : '<div class="po-s">' + esc(tm.s) + '</div>') +
+            '<div class="po-b"><i style="width:' + (t ? pct : 0) + '%"></i></div><div class="po-p">' + (t ? pct + '%' : '--') + '</div></div>';
+        }
+        main = '<div class="po-l">' + esc(g.l || '') + ' &middot; ' + st + '</div><div class="po-g">' + side(g.a, pa, 'a') + '<div class="po-at">@</div>' + side(g.h, ph, 'h') + '</div>' +
+          '<div class="po-c">' + t + (t === 1 ? ' VOTE' : ' VOTES') + '</div>';
+      }
+      var qr = '<div class="po-q"><img src="qr.svg" alt=""><div>SCAN TO VOTE</div><small>garagemahalbeers.com/vote.html</small></div>';
+      return [{
+        section: 2, seconds: total,
+        fresh: function () { return poll().then(function (r2) { return r2[0] ? r2[0].html : null; }); },
+        html: shell('po', 'WHO WINS TONIGHT?', 'PICK ON YOUR PHONE', '<div class="po-w"><div class="po-main">' + main + rec + '</div>' + qr + '</div>', 2)
+      }];
+    });
+  }
+
   /* ---- trivia of the day ---- */
   function trivia() {
     var bank = window.BAR_TRIVIA || [];
@@ -487,7 +518,7 @@
     });
   }
 
-  var BUILD = { ourteams: ourTeams, ontv: ontv, odds: odds, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
+  var BUILD = { ourteams: ourTeams, ontv: ontv, odds: odds, poll: poll, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
   window.BAR_EXTRA = {
     has: function (id) { return !!BUILD[id]; },
     build: function (id) { return safe(BUILD[id](), []); },

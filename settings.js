@@ -20,17 +20,19 @@ window.BAR_SETTINGS = {
 
   // Web address of your data helper (added during setup, leave as is)
   workerUrl: "",
+  // "Who wins tonight?" voting backend (a Cloudflare Worker). Leave blank to hide that screen.
+  pollUrl: "https://long-union-d53f.garagemahal100.workers.dev",
 
   // The order screens appear in. Delete a word to hide that screen.
-  // Choices: welcome, taps, ourteams, scoreboard, ontv, odds, nfl, nba, nhl, mlb, playoffs, cfb, cbb, bracket, more, countdowns, trivia, forecast, events, news
+  // Choices: welcome, taps, ourteams, scoreboard, ontv, odds, poll, nfl, nba, nhl, mlb, playoffs, cfb, cbb, bracket, more, countdowns, trivia, forecast, events, news
   // ourteams = headlines for Canes, Lightning, Bucs, Rays and the Seminoles. scoreboard = live scores. ontv = today's games, channels and times.
   // playoffs = playoff picture. more = other leagues (soccer, UFC, F1, golf...). countdowns = days until big games and events.
   // trivia = a new question every 30 minutes. forecast = 5-day forecast for Cary.
   // (bracket is the March Madness bracket. It only appears in March and April, once the tournament field is set.)
-  order: ["welcome", "taps", "ourteams", "scoreboard", "ontv", "odds", "nfl", "nba", "nhl", "mlb", "playoffs", "cfb", "cbb", "bracket", "more", "taps", "countdowns", "trivia", "forecast", "events", "news"],
+  order: ["welcome", "taps", "ourteams", "scoreboard", "ontv", "odds", "poll", "nfl", "nba", "nhl", "mlb", "playoffs", "cfb", "cbb", "bracket", "more", "taps", "countdowns", "trivia", "forecast", "events", "news"],
 
   // How many seconds each kind of screen stays up
-  seconds: { welcome: 10, taps: 25, standings: 15, events: 20, news: 20, ourteams: 17, scoreboard: 20, ontv: 20, odds: 20, playoffs: 18, more: 17, countdowns: 16, trivia: 22, forecast: 20 },
+  seconds: { welcome: 10, taps: 25, standings: 15, events: 20, news: 20, ourteams: 17, scoreboard: 20, ontv: 20, odds: 20, poll: 20, playoffs: 18, more: 17, countdowns: 16, trivia: 22, forecast: 20 },
 
   // Months each league shows (1 = January ... 12 = December).
   // Outside these months the league's screens are skipped.

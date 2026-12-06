@@ -117,3 +117,29 @@ b.rk{font:700 .6em 'Barlow Condensed',sans-serif;color:#7fdcff;margin-right:8px;
 .od-f b,.od-u b{font:700 30px 'Barlow Condensed',sans-serif;margin-left:8px;font-style:normal}
 .od-f b.up,.od-u b.up{color:#9be8c4}
 .od-f b.dn,.od-u b.dn{color:#ffb3b3}
+
+/* who wins tonight */
+.x.po{--bg:#071a24;--tx:#fff;--hi:#5fd3ff;--fill:#0e4a63;--on:#fff}
+.po-w{display:grid;grid-template-columns:1fr 420px;gap:50px;height:100%;align-items:center}
+.po-l{font:700 34px 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:#7fc4de;text-align:center;margin-bottom:26px}
+.po-g{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center}
+.po-at{font:700 56px 'Barlow Condensed',sans-serif;color:#4f8aa3;text-align:center}
+.po-t{background:rgba(255,255,255,.06);border:3px solid rgba(95,211,255,.25);border-radius:18px;padding:26px 28px;text-align:center}
+.po-t.win{border-color:#5fd3ff;background:rgba(95,211,255,.14)}
+.po-n{font:700 66px/1.05 'Barlow Condensed',sans-serif;min-height:140px;display:flex;align-items:center;justify-content:center}
+.po-n small{font-size:36px;color:#7fc4de;margin-right:10px}
+.po-s{font:700 90px 'Barlow Condensed',sans-serif;color:#fff}
+.po-b{height:26px;border-radius:13px;background:rgba(255,255,255,.12);margin:14px 0;overflow:hidden}
+.po-b i{display:block;height:100%;background:#5fd3ff;transition:width .8s}
+.po-p{font:700 84px 'Barlow Condensed',sans-serif;color:#9be1ff}
+.po-c{text-align:center;font:600 30px 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:#7fa6b8;margin-top:16px}
+.po-none{font:700 60px 'Barlow Condensed',sans-serif;text-align:center;color:#7fc4de;padding:80px 0}
+.po-rec{display:flex;justify-content:center;gap:90px;margin-top:34px;padding:20px 0;border-top:2px solid rgba(255,255,255,.12)}
+.po-rec div{text-align:center}
+.po-rec b{display:block;font:700 28px 'Barlow Condensed',sans-serif;letter-spacing:.16em;color:#7fc4de;height:34px}
+.po-rec span{display:block;font:600 28px 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:#6f93a3}
+.po-rec em{font:700 80px 'Barlow Condensed',sans-serif;font-style:normal;color:#fff}
+.po-q{background:#fff;border-radius:18px;padding:22px;text-align:center;color:#071a24}
+.po-q img{width:340px;height:340px;display:block;margin:0 auto 10px}
+.po-q div{font:700 46px 'Barlow Condensed',sans-serif;letter-spacing:.08em}
+.po-q small{font:600 24px 'Barlow Condensed',sans-serif;color:#456}

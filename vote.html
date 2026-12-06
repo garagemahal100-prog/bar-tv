@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who wins tonight? - Garage Mahal</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#071a24;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;padding:24px 18px}
+  h1{margin:8px 0 2px;font-size:30px;letter-spacing:.02em;text-align:center}
+  .sub{color:#7fc4de;font-size:15px;text-align:center;margin-bottom:18px}
+  .card{width:100%;max-width:440px}
+  .meta{text-align:center;color:#9fb8c4;font-size:15px;margin-bottom:14px}
+  button.team{width:100%;display:block;text-align:left;background:#0e2f3f;border:2px solid #1c5570;color:#fff;border-radius:14px;padding:18px 18px 14px;margin:0 0 12px;font-size:24px;font-weight:700;position:relative;overflow:hidden}
+  button.team:disabled{opacity:1}
+  button.team .bar{position:absolute;left:0;top:0;bottom:0;background:#145a78;opacity:.55;width:0;transition:width .5s}
+  button.team span{position:relative}
+  button.team .pct{float:right;font-size:22px;color:#9be1ff}
+  button.team.mine{border-color:#5fd3ff;box-shadow:0 0 0 2px #5fd3ff inset}
+  .msg{min-height:24px;text-align:center;margin:6px 0 14px;font-size:16px;color:#cfe9f4}
+  .rec{margin-top:10px;background:#0a2431;border-radius:14px;padding:14px 16px;text-align:center}
+  .rec b{display:block;font-size:13px;letter-spacing:.12em;color:#7fc4de;margin-bottom:6px}
+  .rec div{font-size:22px;font-weight:700}
+  .small{color:#6f8f9d;font-size:12px;text-align:center;margin-top:18px;max-width:440px}
+</style>
+</head>
+<body>
+<h1>Who wins tonight?</h1>
+<div class="sub">Garage Mahal</div>
+<div class="card" id="card"><div class="msg">Loading...</div></div>
+<div class="small">Just for fun. Votes are anonymous and close at kickoff.</div>
+<script src="settings.js"></script>
+<script>
+(function () {
+  var S = window.BAR_SETTINGS || {}, base = (S.pollUrl || '').replace(/\/$/, '');
+  var card = document.getElementById('card');
+  var dev = '';
+  try { dev = localStorage.getItem('bardev'); } catch (e) {}
+  if (!dev) {
+    dev = 'd' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    try { localStorage.setItem('bardev', dev); } catch (e) {}
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function mine(id) { try { return localStorage.getItem('barpick:' + id); } catch (e) { return null; } }
+  function setMine(id, p) { try { localStorage.setItem('barpick:' + id, p); } catch (e) {} }
+  var msg = '';
+  function when(ms) {
+    return new Date(ms).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  }
+  function render(j) {
+    if (!j.game) { card.innerHTML = '<div class="msg">No game to pick tonight. Check back later.</div>' + rec(j); return; }
+    var g = j.game, v = j.votes, t = (v.a || 0) + (v.h || 0), pa = t ? Math.round(100 * v.a / t) : 0, ph = t ? 100 - pa : 0, m = mine(g.id);
+    function team(side, tm, pct) {
+      return '<button class="team' + (m === side ? ' mine' : '') + '" data-p="' + side + '"' + (j.open ? '' : ' disabled') + '><i class="bar" style="width:' + pct + '%"></i>' +
+        '<span>' + (tm.rk ? '#' + tm.rk + ' ' : '') + esc(tm.n) + '<em class="pct" style="font-style:normal">' + (t ? pct + '%' : '') + '</em></span></button>';
+    }
+    var status = j.open ? 'Voting closes at kickoff, ' + when(g.start) : g.st === 'post' ? 'Final: ' + esc(g.a.n) + ' ' + esc(g.a.s) + ', ' + esc(g.h.n) + ' ' + esc(g.h.s) : 'Voting closed. ' + esc(g.d);
+    card.innerHTML = '<div class="meta">' + esc(g.l) + ' &middot; ' + esc(g.a.n) + ' @ ' + esc(g.h.n) + '<br>' + status + '</div>' +
+      team('a', g.a, pa) + team('h', g.h, ph) + '<div class="msg">' + (msg || (m ? 'You picked ' + esc(m === 'a' ? g.a.n : g.h.n) + '. You can change it until kickoff.' : (j.open ? 'Tap a team to vote.' : ''))) + '</div>' + rec(j);
+    var bs = card.querySelectorAll('button.team');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { vote(g.id, this.getAttribute('data-p')); };
+  }
+  function rec(j) {
+    var r = j.record || { all: { w: 0, l: 0 }, week: { w: 0, l: 0 } };
+    return '<div class="rec"><b>BAR\'S RECORD</b><div>All time ' + r.all.w + '-' + r.all.l + ' &middot; This week ' + r.week.w + '-' + r.week.l + '</div></div>';
+  }
+  function load() {
+    if (!base) { card.innerHTML = '<div class="msg">Voting is not switched on yet.</div>'; return; }
+    fetch(base + '/poll').then(function (r) { return r.json(); }).then(render).catch(function () { card.innerHTML = '<div class="msg">Could not load. Try again in a moment.</div>'; });
+  }
+  function vote(id, pick) {
+    msg = 'Sending...';
+    fetch(base + '/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: id, pick: pick, device: dev }) })
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+      .then(function (x) {
+        if (x.ok) { setMine(id, pick); msg = 'Vote counted. Thanks!'; } else { msg = x.b.error || 'Could not send your vote.'; }
+        load();
+      }).catch(function () { msg = 'Could not send your vote.'; load(); });
+  }
+  load();
+  setInterval(function () { msg = ''; load(); }, 30000);
+})();
+</script>
+</body>
+</html>

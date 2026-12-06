@@ -137,6 +137,7 @@ All the newer screens live in `extras.js` so `app.js` stays small. `app.js` shar
 | `ourteams` | Headlines and next game for the Canes, Lightning, Bucs, Rays, then FSU football, basketball and baseball | ESPN `news?team=ID` and `teams/ID/schedule` |
 | `ontv` | Today's games with channel, start time and spread/over-under | ESPN scoreboards, day set with `dates=YYYYMMDD` in the bar's time zone |
 | `odds` | Betting odds page: today's upcoming games with the favorite, the opening line, how the line and the total have moved since it opened (up or down arrow with the size of the move), and the over/under, 8 per page | Same ESPN scoreboards as `ontv` (DraftKings lines). Hidden by `showOdds: false` or by deleting `"odds"` from `order` |
+| `poll` | "Who wins tonight?": the day's best game (our teams first, then ranked, then national), live vote bars, a QR code to vote from a phone, and Bar's Record (how often the crowd's pick won, all time and this week) | Cloudflare Worker `worker/worker.js` with a `VOTES` KV binding. Hidden until `pollUrl` is set in `settings.js` |
 | `scoreboard` | Live and final scores, our teams first | same scoreboard data (refreshed right before each screen is shown) |
 | `playoffs` | NFL, NBA and NHL seeds (in-season only) plus College Football Playoff rankings (Nov to Jan) | standings `playoffSeed`, ESPN rankings |
 | `more` | Headlines from soccer, WNBA, UFC, F1, NASCAR, PGA and tennis | ESPN `news` per league |
