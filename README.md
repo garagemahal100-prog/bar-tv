@@ -12,3 +12,6 @@ If something goes wrong, open **settings.js**, click **History**, and restore th
 
 ## Adding bar events
 Add them to the bar's Google Calendar. They appear on the "Coming up" screen marked "At the bar".
+
+## For developers
+How the site works, where its data comes from, and how to change or extend it: see [DEVELOPING.md](DEVELOPING.md).
