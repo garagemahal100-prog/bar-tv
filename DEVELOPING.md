@@ -29,6 +29,8 @@ A static website: plain HTML, CSS and JavaScript, no build step, no framework, n
 
 ### The scrolling ticker
 
+The ticker mixes up to 30 league headlines with up to 48 extra items from `tickerExtra()` in `extras.js`: today's live and final scores, headlines for the teams we follow, headlines from the more-leagues list, and next games within two days. The extra items are shuffled each time the rotation rebuilds, so a different slice leads each cycle and the same stories do not keep opening the ticker.
+
 One headline string is used on every screen. Each screen's ticker starts at the scroll position the previous one reached (`TICK_T0`, `animation-delay` set in `show()`), so it never restarts when screens change. A full pass takes roughly `length x 0.2` seconds.
 
 ### Season filtering

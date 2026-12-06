@@ -246,7 +246,7 @@
     }).join('');
     return {
       section: 0, seconds: SEC.welcome || 12,
-      html: '<div class="screen wl"><div class="wl-flags">' + flags + '</div><div class="wl-main"><div class="wl-small">WELCOME TO</div><h1>' +
+      html: '<div class="screen wl"><div class="wl-flags">' + flags + '</div><div class="wl-main"><div class="wl-small">WELCOME TO THE</div><h1>' +
         esc((S.barName || 'Garage Mahal').toUpperCase()) + '</h1><div class="wl-stripe"><i></i><i></i><i></i><i></i></div><div class="wl-tag">' + esc(tag) +
         '</div><div class="wl-chips">' + chips + '</div></div><div class="wl-foot">' + ticker() + dots(0) + '</div></div>'
     };
@@ -592,15 +592,17 @@
 
   function buildScreens() {
     var order = S.order || ['taps'];
-    return loadNews().then(function (news) {
+    return Promise.all([loadNews(), window.BAR_EXTRA && window.BAR_EXTRA.tickerExtra ? window.BAR_EXTRA.tickerExtra() : []]).then(function (nx) {
+      var news = nx[0], extra = nx[1] || [];
       HEADLINES = [];
       var mix = [], r = 0;
-      while (HEADLINES.length < 12 && r < 6) {
+      while (HEADLINES.length < 30 && r < 6) {
         news.forEach(function (x) {
-          if (x.list[r] && HEADLINES.length < 12) HEADLINES.push(LEAGUES[x.key].label + ': ' + x.list[r]);
+          if (x.list[r] && HEADLINES.length < 30) HEADLINES.push(LEAGUES[x.key].label + ': ' + x.list[r]);
         });
         r++;
       }
+      HEADLINES = HEADLINES.concat(extra);
       return Promise.all(order.map(function (id) {
         if (window.BAR_EXTRA && window.BAR_EXTRA.has(id)) return window.BAR_EXTRA.build(id);
         if (id === 'taps') return Promise.resolve([tapScreen()]);

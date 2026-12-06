@@ -131,7 +131,7 @@
         if (fv.open && fv.open[key] != null) {
           var oo = num(fv.open[key]), oc = num(fv.close[key]);
           od.op = ab + ' ' + fv.open[key];
-          if (isFinite(oo) && isFinite(oc) && oo < 0 && oc < 0) od.mv = Math.round((Math.abs(oc) - Math.abs(oo)) * 10) / 10;
+          if (isFinite(oo) && isFinite(oc) && (ml ? oo < 0 && oc < 0 : oc < 0)) od.mv = ml ? Math.round((Math.abs(oc) - Math.abs(oo)) * 10) / 10 : Math.round((oo - oc) * 10) / 10;
         }
       }
     }
@@ -455,10 +455,43 @@
     });
   }
 
+  /* ---- extra ticker items: scores, team news, more leagues, next games ---- */
+  function moreHeads(m) {
+    return safe(K().cached('more:' + m[1], 15, function () {
+      return K().getJSON(api(m[1] + '/news?limit=5')).then(function (j) { return (j.articles || []).map(function (a) { return a.headline; }).filter(Boolean).slice(0, 3); });
+    }), []).then(function (h) { return (h || []).slice(0, 2).map(function (x) { return m[0] + ': ' + x; }); });
+  }
+  function tickerExtra() {
+    var jobs = [];
+    jobs.push(safe(loadBoards().then(function (gs) {
+      var out = [];
+      gs.filter(function (g) { return g.st === 'post' || g.st === 'in'; }).forEach(function (g) {
+        out.push(g.l + (g.st === 'in' ? ' LIVE: ' : ' FINAL: ') + g.a.n + ' ' + g.a.s + ', ' + g.h.n + ' ' + g.h.s + (g.st === 'in' && g.d ? ' (' + g.d + ')' : ''));
+      });
+      return out.slice(0, 24);
+    }), []));
+    TEAMS.forEach(function (t) {
+      jobs.push(safe(teamNews(t), []).then(function (l) { return (l || []).slice(0, 2).map(function (h) { return t.name + ': ' + h; }); }));
+    });
+    MORE.forEach(function (m) { jobs.push(moreHeads(m)); });
+    TEAMS.slice(0, 4).forEach(function (t) {
+      jobs.push(safe(nextGame(t), null).then(function (g) {
+        return g && g.t - Date.now() < 2 * 86400000 ? ['NEXT UP · ' + t.name + ': ' + g.n + ' ' + dayWord(g.t) + ' ' + clock(g.t)] : [];
+      }));
+    });
+    return Promise.all(jobs).then(function (l) {
+      var all = [].concat.apply([], l), seen = {}, out = [];
+      all.forEach(function (x) { if (x && !seen[x]) { seen[x] = 1; out.push(x); } });
+      for (var i = out.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = out[i]; out[i] = out[j]; out[j] = t; }
+      return out.slice(0, 48);
+    });
+  }
+
   var BUILD = { ourteams: ourTeams, ontv: ontv, odds: odds, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
   window.BAR_EXTRA = {
     has: function (id) { return !!BUILD[id]; },
     build: function (id) { return safe(BUILD[id](), []); },
+    tickerExtra: function () { return safe(tickerExtra(), []); },
     _t: { parseEvent: parseEvent, tvPages: tvPages, scorePages: scorePages, bigDates: bigDates, trivia: trivia, seedScreen: seedScreen }
   };
 })();
