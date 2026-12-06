@@ -15,15 +15,18 @@ window.BAR_SETTINGS = {
     { name: "Sweetwater 420 Extra Pale Ale", style: "Extra Pale Ale · 5.7% ABV · 39 IBU" }
   ],
 
+  // Welcome screen. Leave the tagline as "" to show a different line each day of the week.
+  welcomeTagline: "",
+
   // Web address of your data helper (added during setup, leave as is)
   workerUrl: "",
 
   // The order screens appear in. Delete a word to hide that screen.
-  // Choices: taps, nfl, nba, nhl, mlb, cfb, events, news
-  order: ["taps", "nfl", "nba", "nhl", "mlb", "cfb", "events", "news"],
+  // Choices: welcome, taps, nfl, nba, nhl, mlb, cfb, events, news
+  order: ["welcome", "taps", "nfl", "nba", "nhl", "mlb", "cfb", "events", "news"],
 
   // How many seconds each kind of screen stays up
-  seconds: { taps: 30, standings: 15, events: 20, news: 20 },
+  seconds: { welcome: 12, taps: 30, standings: 15, events: 20, news: 20 },
 
   // Months each league shows (1 = January ... 12 = December).
   // Outside these months the league's screens are skipped.

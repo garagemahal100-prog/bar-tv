@@ -222,6 +222,34 @@
     return '<div class="screen ld">' + esc(S.barName || '') + '</div>';
   }
 
+  var DAY_LINES = {
+    Sun: 'Sundays are for football',
+    Mon: 'Monday night: grab a seat',
+    Tue: 'Tuesday: a good night for a cold one',
+    Wed: 'Midweek: pull up a stool',
+    Thu: 'Thursday night games, cold beer',
+    Fri: 'Friday night: game on',
+    Sat: 'Saturday means college football'
+  };
+
+  function welcomeScreen() {
+    var day = '';
+    try { day = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short' }).format(new Date()); } catch (e) { day = ''; }
+    var tag = S.welcomeTagline || DAY_LINES[day] || 'Pull up a stool';
+    var flags = ['CANES', 'BUCS', 'RAYS', 'NOLES'].map(function (t, i) {
+      return '<div class="wl-flag c' + (i + 1) + '">' + t + '</div>';
+    }).join('');
+    var chips = ['LET\'S GO CANES', 'GO BUCS', 'GO RAYS', 'GO NOLES'].map(function (t, i) {
+      return '<div class="c' + (i + 1) + '">' + t + '</div>';
+    }).join('');
+    return {
+      section: 0, seconds: SEC.welcome || 12,
+      html: '<div class="screen wl"><div class="wl-flags">' + flags + '</div><div class="wl-main"><div class="wl-small">WELCOME TO</div><h1>' +
+        esc((S.barName || 'Garage Mahal').toUpperCase()) + '</h1><div class="wl-stripe"><i></i><i></i><i></i><i></i></div><div class="wl-tag">' + esc(tag) +
+        '</div><div class="wl-chips">' + chips + '</div></div><div class="wl-foot">' + ticker() + dots(0) + '</div></div>'
+    };
+  }
+
   function tapScreen() {
     var taps = (S.taps || []).slice(0, 4);
     var rows = taps.map(function (t, i) {
@@ -406,6 +434,7 @@
       }
       return Promise.all(order.map(function (id) {
         if (id === 'taps') return Promise.resolve([tapScreen()]);
+        if (id === 'welcome') return Promise.resolve([welcomeScreen()]);
         if (id === 'events') return loadEvents().then(eventScreens);
         if (id === 'news') return Promise.resolve(newsScreens(news));
         if (LEAGUES[id]) {

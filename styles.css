@@ -11,6 +11,28 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 @keyframes tick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 .dots{display:flex;gap:12px;align-items:center}
 
+/* ---------- welcome ---------- */
+.wl{background:radial-gradient(ellipse at 50% 18%,#1d2d4d 0,#0b1220 62%);color:#fff;position:relative}
+.wl-flags{display:flex;justify-content:space-around;padding:0 60px;height:300px;border-top:10px solid #3b4660;margin-top:34px}
+.wl-flag{width:360px;height:250px;clip-path:polygon(0 0,100% 0,50% 100%);display:flex;justify-content:center;padding-top:34px;font:900 84px/1 'Big Shoulders Display',sans-serif;letter-spacing:.04em}
+.wl-flag.c1{background:#cc0000;color:#fff}
+.wl-flag.c2{background:#5b6770;color:#fff}
+.wl-flag.c3{background:#092c5c;color:#8fbce6}
+.wl-flag.c4{background:#782f40;color:#f3e9d2}
+.wl-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.wl-small{font:600 58px 'Barlow Condensed',sans-serif;letter-spacing:.4em;color:#cfd6e6}
+.wl-main h1{margin:6px 0 0;font:900 220px/1 'Big Shoulders Display',sans-serif;letter-spacing:.02em;color:#fff;text-shadow:0 6px 0 #000,0 0 40px rgba(143,188,230,.45)}
+.wl-stripe{display:flex;width:1100px;height:20px;margin-top:10px}
+.wl-stripe i{flex:1;display:block}
+.wl-stripe i:nth-child(1){background:#cc0000}.wl-stripe i:nth-child(2){background:#5b6770}.wl-stripe i:nth-child(3){background:#8fbce6}.wl-stripe i:nth-child(4){background:#782f40}
+.wl-tag{margin-top:44px;font:700 68px 'Barlow Condensed',sans-serif;letter-spacing:.08em;color:#fff;text-transform:uppercase}
+.wl-chips{display:flex;gap:28px;margin-top:40px}
+.wl-chips div{border-radius:14px;padding:10px 34px;font:800 46px 'Big Shoulders Display',sans-serif;letter-spacing:.08em}
+.wl-chips .c1{background:#cc0000;color:#fff}.wl-chips .c2{background:#5b6770;color:#fff}.wl-chips .c3{background:#092c5c;color:#8fbce6;border:4px solid #8fbce6}.wl-chips .c4{background:#782f40;color:#f3e9d2}
+.wl-foot{height:96px;flex:none;background:#070b14;border-top:8px solid #3b4660;display:flex;align-items:center;justify-content:space-between;padding:0 80px;font:600 40px 'Barlow Condensed',sans-serif;color:#cfd6e6}
+.wl .dots i{display:block;width:56px;height:14px;background:#8fbce6;opacity:.3}
+.wl .dots i.a{opacity:1}
+
 /* ---------- loading ---------- */
 .ld{background:#1f2a24;color:#f3efe2;align-items:center;justify-content:center;font:400 140px 'Permanent Marker',cursive}
 
