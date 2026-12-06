@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Household</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#161a24;color:#f4efe6;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:18px 16px 60px;max-width:520px;margin:0 auto}
+  h1{margin:6px 0 14px;font-size:26px}
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tabs button{flex:1;padding:12px 6px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#cfd3df;font-size:16px;font-weight:700}
+  .tabs button.on{border-color:#e9c46a;color:#e9c46a}
+  input,select,button.go{font-size:18px;padding:12px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#f4efe6;width:100%;margin-bottom:10px}
+  button.go{background:#e9c46a;color:#161a24;font-weight:700;border-color:#e9c46a}
+  button.sub{background:none;border:2px solid #343c52;color:#cfd3df;border-radius:10px;padding:10px 14px;font-size:15px;margin:4px 0}
+  .row{display:flex;align-items:center;gap:10px;background:#1f2431;border-radius:10px;padding:12px;margin-bottom:8px}
+  .row .t{flex:1;font-size:18px;min-width:0;overflow-wrap:anywhere}
+  .row .t small{display:block;color:#8b93a7;font-size:13px;margin-top:2px}
+  .row.done .t{color:#6a7287;text-decoration:line-through}
+  .row .box{width:28px;height:28px;border:3px solid #e9c46a;border-radius:7px;flex:none}
+  .row.done .box{background:#6fb3a0;border-color:#6fb3a0}
+  .x{background:none;border:0;color:#8b93a7;font-size:24px;padding:4px 8px}
+  .msg{min-height:22px;color:#e9c46a;margin:6px 0}
+  .days{display:flex;gap:6px;margin-bottom:10px}
+  .days label{flex:1;text-align:center;border:2px solid #343c52;border-radius:8px;padding:8px 0;font-size:14px;background:#1f2431}
+  .days input{display:none;}
+  .days label.on{border-color:#e9c46a;color:#e9c46a}
+  .hint{color:#8b93a7;font-size:14px;margin:6px 0 12px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<h1>Household</h1>
+<div id="login">
+  <input id="pin" type="password" placeholder="Household PIN" autocomplete="current-password">
+  <button class="go" id="go">Sign in</button>
+  <div class="msg" id="lm"></div>
+</div>
+<div id="app" class="hide">
+  <div class="tabs"><button data-t="todo" class="on">To do</button><button data-t="rem">Reminders</button><button data-t="tv">TV</button></div>
+  <div class="msg" id="m"></div>
+
+  <div id="p-todo">
+    <input id="ttext" placeholder="Add a to-do" maxlength="120">
+    <button class="go" id="tadd">Add</button>
+    <div id="tlist"></div>
+    <button class="sub" id="tclear">Clear finished items</button>
+  </div>
+
+  <div id="p-rem" class="hide">
+    <input id="rtext" placeholder="Remind us to..." maxlength="120">
+    <input id="rdate" type="date">
+    <input id="rtime" type="time">
+    <div class="hint">Time is optional.</div>
+    <select id="rrep"><option value="none">Just once</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select>
+    <div class="days hide" id="rdays"></div>
+    <button class="go" id="radd">Add reminder</button>
+    <div id="rlist"></div>
+  </div>
+
+  <div id="p-tv" class="hide">
+    <div class="hint">On the kitchen TV open the household page. It shows a 6-letter code. Type it here to connect that TV.</div>
+    <input id="code" placeholder="TV code" maxlength="6" autocapitalize="characters" autocomplete="off">
+    <button class="go" id="cgo">Connect TV</button>
+    <button class="sub" id="crev">Disconnect all TVs</button>
+    <button class="sub" id="out">Sign out on this phone</button>
+    <div class="hint" id="cal"></div>
+  </div>
+</div>
+<script src="settings.js"></script>
+<script>
+(function () {
+  var S = window.BAR_SETTINGS || {}, base = (S.pollUrl || '').replace(/\/$/, '');
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var pin = '';
+  try { pin = localStorage.getItem('homepin') || ''; } catch (e) {}
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function today() {
+    var o = {};
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(function (x) { o[x.type] = x.value; });
+    return o.year + '-' + o.month + '-' + o.day;
+  }
+  function call(path, body) {
+    var opt = { headers: { 'X-Home-Pin': pin } };
+    if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+    return fetch(base + path, opt).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }); });
+  }
+  function say(t) { $('m').textContent = t || ''; }
+
+  function signedIn() { $('login').className = 'hide'; $('app').className = ''; refresh(); }
+  function refresh() {
+    var t = today();
+    call('/home?from=' + t + '&to=' + t).then(function (j) { todos(j.todos); rems(j.rem); $('cal').textContent = j.cal ? 'Google Calendar is connected.' : 'Google Calendar is not connected yet.'; })
+      .catch(function (e) { if (/PIN/.test(e.message)) { signOut(); $('lm').textContent = e.message; } else say(e.message); });
+  }
+  function signOut() { try { localStorage.removeItem('homepin'); } catch (e) {} pin = ''; $('app').className = 'hide'; $('login').className = ''; }
+  $('go').onclick = function () {
+    if (!base) { $('lm').textContent = 'Not set up yet.'; return; }
+    pin = $('pin').value; $('lm').textContent = '';
+    var t = today();
+    call('/home?from=' + t + '&to=' + t).then(function () { try { localStorage.setItem('homepin', pin); } catch (e) {} signedIn(); }).catch(function (e) { $('lm').textContent = e.message; });
+  };
+  $('out').onclick = signOut;
+
+  var tabs = document.querySelectorAll('.tabs button');
+  for (var i = 0; i < tabs.length; i++) tabs[i].onclick = function () {
+    for (var k = 0; k < tabs.length; k++) { tabs[k].className = tabs[k] === this ? 'on' : ''; $('p-' + tabs[k].getAttribute('data-t')).className = tabs[k] === this ? '' : 'hide'; }
+    say('');
+  };
+
+  function todos(l) {
+    var h = '';
+    var open = l.filter(function (x) { return !x.done; }), done = l.filter(function (x) { return x.done; });
+    open.concat(done).forEach(function (x) { h += '<div class="row' + (x.done ? ' done' : '') + '"><div class="box" data-tg="' + x.id + '"></div><div class="t" data-tg="' + x.id + '">' + esc(x.text) + '</div><button class="x" data-del="' + x.id + '">&times;</button></div>'; });
+    $('tlist').innerHTML = h || '<div class="hint">Nothing on the list.</div>';
+  }
+  function repText(r) {
+    if (r.rep === 'daily') return 'every day';
+    if (r.rep === 'weekly') { var d = r.days && r.days.length ? r.days : [new Date(r.date + 'T12:00:00Z').getUTCDay()]; return 'every ' + d.map(function (x) { return DOW[x]; }).join(', '); }
+    if (r.rep === 'monthly') return 'every month';
+    if (r.rep === 'yearly') return 'every year';
+    return 'once';
+  }
+  function rems(l) {
+    var h = '';
+    l.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).forEach(function (r) {
+      h += '<div class="row"><div class="t">' + esc(r.text) + '<small>' + r.date + (r.time ? ' ' + r.time : '') + ' &middot; ' + repText(r) + '</small></div><button class="x" data-rdel="' + r.id + '">&times;</button></div>';
+    });
+    $('rlist').innerHTML = h || '<div class="hint">No reminders.</div>';
+  }
+  function edit(body) { say(''); return call('/home/edit', body).then(function (j) { if (body.kind === 'todo') todos(j.list); else if (body.kind === 'rem') rems(j.list); return j; }).catch(function (e) { say(e.message); }); }
+
+  $('tadd').onclick = function () { var v = $('ttext').value; if (!v.trim()) return; edit({ kind: 'todo', op: 'add', text: v }).then(function () { $('ttext').value = ''; }); };
+  $('ttext').onkeydown = function (e) { if (e.keyCode === 13) $('tadd').onclick(); };
+  $('tclear').onclick = function () { edit({ kind: 'todo', op: 'clear' }); };
+  $('tlist').onclick = function (e) {
+    var t = e.target, id = t.getAttribute('data-tg'), d = t.getAttribute('data-del');
+    if (id) edit({ kind: 'todo', op: 'toggle', id: id }); else if (d) edit({ kind: 'todo', op: 'del', id: d });
+  };
+  $('rlist').onclick = function (e) { var d = e.target.getAttribute('data-rdel'); if (d) edit({ kind: 'rem', op: 'del', id: d }); };
+
+  $('rdate').value = today();
+  var dh = '';
+  for (var d = 0; d < 7; d++) dh += '<label data-d="' + d + '">' + DOW[d] + '</label>';
+  $('rdays').innerHTML = dh;
+  $('rdays').onclick = function (e) { var l = e.target; if (l.getAttribute('data-d') != null) l.className = l.className ? '' : 'on'; };
+  $('rrep').onchange = function () { $('rdays').className = this.value === 'weekly' ? 'days' : 'days hide'; };
+  $('radd').onclick = function () {
+    var text = $('rtext').value; if (!text.trim()) { say('Type the reminder first.'); return; }
+    var days = [], ls = $('rdays').querySelectorAll('label.on');
+    for (var i = 0; i < ls.length; i++) days.push(+ls[i].getAttribute('data-d'));
+    edit({ kind: 'rem', op: 'add', text: text, date: $('rdate').value, time: $('rtime').value, rep: $('rrep').value, days: days }).then(function (j) { if (j) { $('rtext').value = ''; say('Added.'); } });
+  };
+  $('cgo').onclick = function () {
+    call('/home/pair', { code: $('code').value }).then(function () { $('code').value = ''; say('Connected. The TV will start in a few seconds.'); }).catch(function (e) { say(e.message); });
+  };
+  $('crev').onclick = function () { if (confirm('Disconnect every TV? Each one will ask for a new code.')) edit({ kind: 'tv', op: 'revoke' }).then(function () { say('All TVs disconnected.'); }); };
+
+  if (pin) signedIn();
+})();
+</script>
+</body>
+</html>
