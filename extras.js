@@ -208,6 +208,33 @@
   function ontv() { return loadBoards().then(tvPages); }
   function scoreboard() { return loadBoards().then(scorePages); }
 
+  /* ---- betting odds page (information only) ---- */
+  function oddsPages(games) {
+    if (S.showOdds === false) return [];
+    var now = Date.now();
+    var list = games.filter(function (g) { return g.st === 'pre' && g.t > now - 600000 && ymd(g.t) === ymd(now) && g.odd && (g.odd.d || g.odd.ou); });
+    list.forEach(function (g) { g.rank = (g.ours ? 0 : 2) + (g.nat ? 0 : 1); });
+    list.sort(function (a, b) { return a.rank - b.rank || a.t - b.t; });
+    list = list.slice(0, 24).sort(function (a, b) { return a.t - b.t; });
+    var pages = [];
+    for (var i = 0; i < list.length; i += 8) pages.push(list.slice(i, i + 8));
+    return pages.map(function (pg, pi) {
+      var rows = pg.map(function (g) {
+        return '<div class="od-r' + (g.ours ? ' me' : '') + '"><div class="od-t">' + clock(g.t) + '</div><div class="od-l">' + g.l + '</div><div class="od-m">' +
+          (g.ours ? '<span class="star">★</span>' : '') + team(g.a) + ' <i>@</i> ' + team(g.h) + '</div><div class="od-f">' + esc(g.odd.d || '') +
+          '</div><div class="od-u">' + (g.odd.ou ? 'O/U ' + esc(g.odd.ou) : '') + '</div></div>';
+      }).join('');
+      var head = '<div class="od-r od-h"><div>START</div><div>LG</div><div>MATCHUP</div><div>FAVORITE</div><div>TOTAL</div></div>';
+      var sub = pages.length > 1 ? 'PAGE ' + (pi + 1) + ' OF ' + pages.length : 'TODAY’S LINES';
+      return {
+        section: 2, seconds: secs('odds', 20),
+        html: shell('od', 'BETTING ODDS', sub, head + rows + '<div class="tv-dis">' + DISCLAIM + '</div>', 2),
+        fresh: function () { return loadBoards().then(function (g) { var p2 = oddsPages(g); return p2[pi] ? p2[pi].html : null; }); }
+      };
+    });
+  }
+  function odds() { return loadBoards().then(oddsPages); }
+
   /* ---- playoff picture ---- */
   var CUTS = { nfl: [7, 10, 'IN', 'IN THE HUNT'], nba: [6, 10, 'IN', 'PLAY-IN'], nhl: [8, 11, 'IN', 'IN THE HUNT'] };
   function sval(e, n) { var s = e.stats || []; for (var i = 0; i < s.length; i++) if (s[i].name === n) return Number(s[i].value) || 0; return 0; }
@@ -407,7 +434,7 @@
     });
   }
 
-  var BUILD = { ourteams: ourTeams, ontv: ontv, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
+  var BUILD = { ourteams: ourTeams, ontv: ontv, odds: odds, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
   window.BAR_EXTRA = {
     has: function (id) { return !!BUILD[id]; },
     build: function (id) { return safe(BUILD[id](), []); },

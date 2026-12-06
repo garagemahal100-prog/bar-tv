@@ -134,6 +134,7 @@ All the newer screens live in `extras.js` so `app.js` stays small. `app.js` shar
 | --- | --- | --- |
 | `ourteams` | Headlines and next game for the Canes, Lightning, Bucs, Rays, then FSU football, basketball and baseball | ESPN `news?team=ID` and `teams/ID/schedule` |
 | `ontv` | Today's games with channel, start time and spread/over-under | ESPN scoreboards, day set with `dates=YYYYMMDD` in the bar's time zone |
+| `odds` | Betting odds page: today's upcoming games with the favorite and the over/under, 8 per page | Same ESPN scoreboards as `ontv` (DraftKings lines). Hidden by `showOdds: false` or by deleting `"odds"` from `order` |
 | `scoreboard` | Live and final scores, our teams first | same scoreboard data (refreshed right before each screen is shown) |
 | `playoffs` | NFL, NBA and NHL seeds (in-season only) plus College Football Playoff rankings (Nov to Jan) | standings `playoffSeed`, ESPN rankings |
 | `more` | Headlines from soccer, WNBA, UFC, F1, NASCAR, PGA and tennis | ESPN `news` per league |
@@ -147,7 +148,7 @@ Team ids: Hurricanes 7, Lightning 20, Bucs 27, Rays 30, FSU 52 (football, basket
 
 **Countdowns:** holidays are rule-based and roll forward by themselves. Sports dates in the `FIXED` list (Super Bowl, Daytona 500, Selection Sunday, Opening Day, Final Four, Masters, NFL Draft, Kentucky Derby, Indy 500, All-Star Game) are 2027 dates; past ones drop off automatically, so add next year's when they are announced. Your own dates go in `countdowns` in `settings.js`.
 
-**Trivia:** add questions at the end of the list in `trivia.js` as `["Question?", "Right answer", "Wrong 1", "Wrong 2", "Wrong 3"]`. The questions go in order, one per half hour, and the list starts over after the last one (200 questions is about 4 days before repeating, so add more to stretch that out). The right answer moves between A to D by itself.
+**Trivia:** add questions at the end of the list in `trivia.js` as `["Question?", "Right answer", "Wrong 1", "Wrong 2", "Wrong 3"]`. The questions go in order, one per half hour, and the list starts over after the last one (64 questions is about 32 hours, so add more to avoid repeats). The right answer moves between A to D by itself.
 
 **Forecast:** change `WX` in `extras.js` (latitude, longitude, label) to move it. Icons are plain white line drawings so no orange shows up next to the blue.
 

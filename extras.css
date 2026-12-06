@@ -99,3 +99,16 @@ b.rk{font:700 .6em 'Barlow Condensed',sans-serif;color:#7fdcff;margin-right:8px;
 .wx-l{font:700 70px/1 'Big Shoulders Display',sans-serif;color:#9fd1ff;margin-top:6px}
 .wx-k{font:600 44px 'Barlow Condensed',sans-serif;margin-top:20px;letter-spacing:.04em}
 .wx-p{font:500 34px 'Barlow Condensed',sans-serif;color:#8fb2d8;margin-top:8px}
+
+/* betting odds */
+.x.od{--bg:#06231a;--tx:#fff;--hi:#9be8c4;--fill:#0d5a3d;--on:#fff}
+.od-r{display:grid;grid-template-columns:190px 96px 1fr 300px 250px;align-items:center;height:84px;border-bottom:2px solid rgba(255,255,255,.1);font:600 42px 'Barlow Condensed',sans-serif;letter-spacing:.02em}
+.od-r.me{background:linear-gradient(90deg,rgba(155,232,196,.22),rgba(155,232,196,0))}
+.od-h{height:56px;font:700 28px 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:#6fa38b}
+.od-t{color:var(--hi);font-weight:700}
+.od-l{font:700 28px 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:#7fae98}
+.od-m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-m i{font-style:normal;color:#7fae98;padding:0 8px}
+.od-f{color:#fff;font-weight:700;text-align:right;padding-right:40px}
+.od-u{color:var(--hi);text-align:right}
+.od-h>div:nth-child(4),.od-h>div:nth-child(5){text-align:right}
