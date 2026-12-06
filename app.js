@@ -1,0 +1,481 @@
+(function () {
+  'use strict';
+
+  var S = window.BAR_SETTINGS || {};
+  var TZ = S.timezone || 'America/New_York';
+  var STAGE = document.getElementById('stage');
+  var SEC = S.seconds || {};
+
+  var LEAGUES = {
+    nfl: { label: 'NFL', path: 'football/nfl' },
+    nba: { label: 'NBA', path: 'basketball/nba' },
+    nhl: { label: 'NHL', path: 'hockey/nhl' },
+    mlb: { label: 'MLB', path: 'baseball/mlb' },
+    cfb: { label: 'CFB', path: 'football/college-football' }
+  };
+
+  // Row sizes for each league's standings layout
+  var LAYOUT = {
+    nfl: { cols: 2, rh: 78, fs: 42, rw: 170 },
+    nba: { cols: 3, rh: 112, fs: 40, rw: 120 },
+    nhl: { cols: 2, rh: 84, fs: 40, rw: 170 },
+    mlb: { cols: 3, rh: 112, fs: 38, rw: 130 }
+  };
+
+  var HEADLINES = [];
+
+  /* ---------------- helpers ---------------- */
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function currentMonth() {
+    try {
+      return Number(new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'numeric' }).format(new Date()));
+    } catch (e) { return new Date().getMonth() + 1; }
+  }
+
+  function inSeason(key) {
+    if (S.showAlways) return true;
+    var months = (S.seasons || {})[key];
+    if (!months) return true;
+    return months.indexOf(currentMonth()) !== -1;
+  }
+
+  function withTimeout(p, ms) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; reject(new Error('timeout')); } }, ms);
+      p.then(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+             function (e) { if (!done) { done = true; clearTimeout(t); reject(e); } });
+    });
+  }
+
+  // Loads data, keeps a small saved copy, and falls back to it if the network fails.
+  function cached(key, ttlMin, loader) {
+    var k = 'bartv:' + key, now = Date.now(), c = null;
+    try { c = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { c = null; }
+    if (c && now - c.t < ttlMin * 60000) return Promise.resolve(c.d);
+    return withTimeout(loader(), 12000).then(function (d) {
+      try { localStorage.setItem(k, JSON.stringify({ t: now, d: d })); } catch (e) { /* storage full */ }
+      return d;
+    }).catch(function () { return c ? c.d : null; });
+  }
+
+  function espnUrl(path) {
+    var base = S.workerUrl ? S.workerUrl.replace(/\/$/, '') + '/espn' : 'https://site.api.espn.com';
+    return base + path;
+  }
+
+  function getJSON(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  /* ---------------- standings data ---------------- */
+
+  function stat(e, name) {
+    var s = e.stats || [];
+    for (var i = 0; i < s.length; i++) if (s[i].name === name) return s[i];
+    return null;
+  }
+  function sv(e, name) { var s = stat(e, name); return s ? (Number(s.value) || 0) : 0; }
+  function sd(e, name) { var s = stat(e, name); return s ? String(s.displayValue || '') : ''; }
+
+  function recordOf(e, key) {
+    var w = sv(e, 'wins'), l = sv(e, 'losses');
+    if (key === 'cfb') return sd(e, 'overall') || (w + '-' + l);
+    if (key === 'nhl') return w + '-' + l + '-' + (sv(e, 'otLosses') || sv(e, 'overtimeLosses'));
+    if (key === 'nfl') { var t = sv(e, 'ties'); return w + '-' + l + (t ? '-' + t : ''); }
+    return w + '-' + l;
+  }
+
+  function sortKey(e, key) {
+    if (key === 'nhl') return [sv(e, 'points'), sv(e, 'wins')];
+    if (key === 'cfb') {
+      var m = /(\d+)-(\d+)/.exec(sd(e, 'vs. Conf.'));
+      var cw = m ? (+m[1]) / (((+m[1]) + (+m[2])) || 1) : 0;
+      return [cw, sv(e, 'wins')];
+    }
+    return [sv(e, 'winPercent'), sv(e, 'wins')];
+  }
+
+  function byRank(key) {
+    return function (a, b) {
+      var x = sortKey(a, key), y = sortKey(b, key);
+      if (y[0] !== x[0]) return y[0] - x[0];
+      return y[1] - x[1];
+    };
+  }
+
+  function normalizeStandings(j, key) {
+    var out = [];
+    (j.children || []).forEach(function (c) {
+      var divs = [];
+      if (c.children && c.children.length) {
+        if (key === 'cfb') {
+          var all = [];
+          c.children.forEach(function (d) { all = all.concat((d.standings && d.standings.entries) || []); });
+          divs.push({ name: c.name, entries: all });
+        } else {
+          c.children.forEach(function (d) {
+            divs.push({ name: d.name, entries: (d.standings && d.standings.entries) || [] });
+          });
+        }
+      } else {
+        divs.push({ name: c.name, entries: (c.standings && c.standings.entries) || [] });
+      }
+      out.push({
+        name: c.name || '',
+        abbr: c.abbreviation || '',
+        divs: divs.map(function (d) {
+          var es = d.entries.slice().sort(byRank(key));
+          return {
+            name: d.name || '',
+            teams: es.map(function (e) {
+              var t = e.team || {};
+              return {
+                n: t.shortDisplayName || t.name || t.displayName || '',
+                r: recordOf(e, key),
+                p: sv(e, 'points'),
+                tie: key === 'nfl' && sv(e, 'ties') > 0
+              };
+            })
+          };
+        })
+      });
+    });
+    return out;
+  }
+
+  function loadStandings(key) {
+    var path = '/apis/v2/sports/' + LEAGUES[key].path + '/standings?level=3';
+    return cached('standings:' + key, 15, function () {
+      return getJSON(espnUrl(path)).then(function (j) { return normalizeStandings(j, key); });
+    });
+  }
+
+  function loadRankings() {
+    var path = '/apis/site/v2/sports/football/college-football/rankings';
+    return cached('rankings:cfb', 30, function () {
+      return getJSON(espnUrl(path)).then(function (j) {
+        var polls = j.rankings || [], ap = null;
+        polls.forEach(function (p) {
+          if (!ap && (p.type === 'ap' || /AP/.test(p.name || ''))) ap = p;
+        });
+        if (!ap) ap = polls[0];
+        if (!ap) return [];
+        return (ap.ranks || []).slice(0, 25).map(function (x) {
+          var t = x.team || {};
+          return { n: t.location || t.nickname || t.name || '', r: x.recordSummary || '' };
+        });
+      });
+    });
+  }
+
+  function loadNews() {
+    var keys = Object.keys(LEAGUES).filter(function (k) {
+      return inSeason(k) && (S.order || []).indexOf(k) !== -1;
+    });
+    return Promise.all(keys.map(function (k) {
+      var path = '/apis/site/v2/sports/' + LEAGUES[k].path + '/news?limit=6';
+      return cached('news:' + k, 10, function () {
+        return getJSON(espnUrl(path)).then(function (j) {
+          return (j.articles || []).map(function (a) { return a.headline; }).filter(Boolean).slice(0, 6);
+        });
+      }).then(function (list) { return { key: k, list: list || [] }; });
+    }));
+  }
+
+  function loadEvents() {
+    if (!S.workerUrl) return Promise.resolve([]);
+    return cached('events', 5, function () {
+      return getJSON(S.workerUrl.replace(/\/$/, '') + '/events').then(function (j) { return j.events || []; });
+    }).then(function (d) { return d || []; });
+  }
+
+  /* ---------------- shared pieces ---------------- */
+
+  function dots(active, n) {
+    var h = '';
+    for (var i = 0; i < (n || 4); i++) h += '<i' + (i === active ? ' class="a"' : '') + '></i>';
+    return '<div class="dots">' + h + '</div>';
+  }
+
+  function ticker() {
+    var text = HEADLINES.length ? HEADLINES.join('     •     ') : (S.barName || '');
+    var secs = Math.max(30, Math.round(text.length * 0.2));
+    return '<div class="tick"><span style="animation-duration:' + secs + 's">' + esc(text) + '</span></div>';
+  }
+
+  /* ---------------- screens ---------------- */
+
+  function loadingScreen() {
+    return '<div class="screen ld">' + esc(S.barName || '') + '</div>';
+  }
+
+  function tapScreen() {
+    var taps = (S.taps || []).slice(0, 4);
+    var rows = taps.map(function (t, i) {
+      var name = t.name ? esc(t.name) : 'Pouring soon';
+      return '<div class="tp-row"><div class="tp-n">' + (i + 1) + '</div><div><div class="tp-b">' + name +
+        '</div><div class="tp-s">' + esc(t.style || '') + '</div></div></div>';
+    }).join('');
+    return {
+      section: 0, seconds: SEC.taps || 30,
+      html: '<div class="screen tp"><div class="tp-h"><h1>On Tap</h1><div class="tp-bn">' + esc(S.barName || '') +
+        '</div></div><div class="tp-list">' + rows + '</div><div class="tp-foot">' + ticker() + dots(0) + '</div></div>'
+    };
+  }
+
+  function confShort(key, c) {
+    var n = c.name || '';
+    if (key === 'nfl') return c.abbr || n.replace(/ Football Conference/, '').toUpperCase();
+    if (key === 'mlb') return /American/i.test(n) ? 'AL' : (/National/i.test(n) ? 'NL' : n.toUpperCase());
+    return n.replace(/ern Conference/i, '').replace(/ Conference/i, '').toUpperCase();
+  }
+
+  function divLabel(key, name) {
+    return String(name || '')
+      .replace(/ Division/i, '')
+      .replace(/American League/i, 'AL')
+      .replace(/National League/i, 'NL')
+      .toUpperCase();
+  }
+
+  function leagueHeader(key, conf, d) {
+    var rl = 'W-L';
+    if (key === 'nhl') rl = 'W-L-OT &nbsp; PTS';
+    else if (key === 'nfl' && conf.divs.some(function (x) { return x.teams.some(function (t) { return t.tie; }); })) rl = 'W-L-T';
+    return '<div class="hd"><div>' + esc(divLabel(key, d.name)) + '</div><span>' + rl + '</span></div>';
+  }
+
+  function standingsScreens(key, data) {
+    var L = LAYOUT[key], out = [];
+    (data || []).forEach(function (conf) {
+      if (!conf.divs.length) return;
+      var blocks = conf.divs.map(function (d) {
+        var rows = d.teams.map(function (t, i) {
+          return '<div class="row" style="height:' + L.rh + 'px"><div class="p' + (i === 0 ? ' l' : '') + '">' + (i + 1) +
+            '</div><div class="t" style="font-size:' + L.fs + 'px">' + esc(t.n) + '</div><div class="r" style="width:' + L.rw +
+            'px">' + esc(t.r) + '</div>' + (key === 'nhl' ? '<div class="q">' + t.p + '</div>' : '') + '</div>';
+        }).join('');
+        return '<div>' + leagueHeader(key, conf, d) + rows + '</div>';
+      }).join('');
+      var gapY = L.cols === 2 && conf.divs.length > 2 ? 24 : 0;
+      out.push({
+        section: 1, seconds: SEC.standings || 15,
+        html: '<div class="screen st" data-theme="' + key + '"><div class="band"></div><div class="st-top"><h1>' +
+          LEAGUES[key].label + ' ' + esc(confShort(key, conf)) + '</h1><div class="st-right">DIVISION LEADERS HIGHLIGHTED</div></div>' +
+          '<div class="st-body" style="grid-template-columns:repeat(' + L.cols + ',1fr);column-gap:' + (L.cols === 2 ? 80 : 40) +
+          'px;row-gap:' + gapY + 'px">' + blocks + '</div><div class="st-foot">' + ticker() + dots(1) + '</div></div>'
+      });
+    });
+    return out;
+  }
+
+  function top25Screen(list) {
+    if (!list || !list.length) return [];
+    function row(x, i) {
+      return '<div class="row" style="height:56px"><div class="p' + (i < 4 ? ' l' : '') + '">' + (i + 1) +
+        '</div><div class="t" style="font-size:38px">' + esc(x.n) + '</div><div class="r" style="width:130px;font-size:46px">' +
+        esc(x.r) + '</div></div>';
+    }
+    var left = list.slice(0, 13).map(function (x, i) { return row(x, i); }).join('');
+    var right = list.slice(13, 25).map(function (x, i) { return row(x, i + 13); }).join('');
+    return [{
+      section: 1, seconds: SEC.standings || 15,
+      html: '<div class="screen st" data-theme="cfb"><div class="band"></div><div class="st-top"><h1>TOP 25</h1><div class="st-right">AP POLL · TOP 4 HIGHLIGHTED</div></div>' +
+        '<div class="st-body" style="grid-template-columns:1fr 1fr;column-gap:80px"><div>' + left + '</div><div>' + right +
+        '</div></div><div class="st-foot">' + ticker() + dots(1) + '</div></div>'
+    }];
+  }
+
+  var CFB_NAMES = {
+    'Big Ten Conference': 'BIG TEN', 'Southeastern Conference': 'SEC', 'Big 12 Conference': 'BIG 12',
+    'Atlantic Coast Conference': 'ACC', 'Pac-12 Conference': 'PAC-12', 'FBS Independents': 'INDEPENDENTS',
+    'American Conference': 'AMERICAN', 'Mountain West Conference': 'MOUNTAIN WEST', 'Sun Belt Conference': 'SUN BELT',
+    'Mid-American Conference': 'MAC', 'Conference USA': 'CONFERENCE USA'
+  };
+  var CFB_ORDER = ['Big Ten Conference', 'Southeastern Conference', 'Big 12 Conference', 'Atlantic Coast Conference',
+    'Pac-12 Conference', 'FBS Independents', 'American Conference', 'Mountain West Conference', 'Sun Belt Conference',
+    'Mid-American Conference', 'Conference USA'];
+
+  function cfbConfScreens(data) {
+    if (!data || !data.length) return [];
+    var list = data.slice().sort(function (a, b) {
+      var x = CFB_ORDER.indexOf(a.name), y = CFB_ORDER.indexOf(b.name);
+      return (x === -1 ? 99 : x) - (y === -1 ? 99 : y);
+    });
+    var pages = [list.slice(0, 6), list.slice(6, 12)].filter(function (p) { return p.length; });
+    return pages.map(function (page, pi) {
+      var blocks = page.map(function (conf) {
+        var teams = (conf.divs[0] && conf.divs[0].teams || []).slice(0, 5);
+        var rows = teams.map(function (t) {
+          return '<div class="row" style="height:60px"><div class="t" style="font-size:34px;margin-left:8px">' + esc(t.n) +
+            '</div><div class="r" style="width:130px">' + esc(t.r) + '</div></div>';
+        }).join('');
+        var nm = CFB_NAMES[conf.name] || String(conf.name).replace(/ Conference/, '').toUpperCase();
+        return '<div><div class="hd"><div>' + esc(nm) + '</div><span>OVERALL</span></div>' + rows + '</div>';
+      }).join('');
+      return {
+        section: 1, seconds: SEC.standings || 15,
+        html: '<div class="screen st" data-theme="cfb"><div class="band"></div><div class="st-top"><h1>CONFERENCES</h1><div class="st-right">COLLEGE FOOTBALL · ' +
+          (pi + 1) + ' OF ' + pages.length + '</div></div><div class="st-body" style="grid-template-columns:repeat(3,1fr);column-gap:40px;row-gap:20px;padding-top:8px">' +
+          blocks + '</div><div class="st-foot">' + ticker() + dots(1) + '</div></div>'
+      };
+    });
+  }
+
+  var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  var DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+  function prettyTime(hhmm) {
+    if (!hhmm) return 'All day';
+    var p = hhmm.split(':'), h = +p[0], m = p[1];
+    var ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if (h === 0) h = 12;
+    return h + ':' + m + ' ' + ap;
+  }
+
+  function eventScreens(events) {
+    var per = 4, pages = Math.max(1, S.eventScreens || 2), out = [];
+    var list = (events || []).slice(0, per * pages);
+    if (!list.length) return [];
+    for (var i = 0; i < list.length; i += per) {
+      var cards = list.slice(i, i + per).map(function (ev) {
+        var d = new Date(ev.date + 'T12:00:00');
+        var title = String(ev.title || '');
+        var size = title.length > 52 ? 48 : (title.length > 34 ? 60 : 76);
+        var meta = (ev.source === 'bar' ? '<em>AT THE BAR</em>' : '') + esc(prettyTime(ev.time)) + (ev.place ? ' · ' + esc(ev.place) : '');
+        return '<div class="ev-card' + (ev.source === 'bar' ? ' bar' : '') + '"><div class="ev-d"><b>' + DAYS[d.getDay()] +
+          '</b><i>' + MONTHS[d.getMonth()] + ' ' + d.getDate() + '</i></div><div class="ev-x"><div class="ev-t" style="font-size:' + size +
+          'px">' + esc(title) + '</div><div class="ev-m">' + meta + '</div></div></div>';
+      }).join('');
+      out.push({
+        section: 2, seconds: SEC.events || 20,
+        html: '<div class="screen ev"><div class="ev-top"><h1>COMING UP</h1><div class="ev-bn">' + esc(S.barName || '') +
+          '</div></div><div class="ev-list">' + cards + '</div><div class="ev-foot">' + ticker() + dots(2) + '</div></div>'
+      });
+    }
+    return out;
+  }
+
+  function newsScreens(newsByLeague) {
+    var picks = [], round = 0, any = true;
+    (newsByLeague || []).forEach(function (x) { if (x && x.list && x.list.length) any = true; });
+    // one headline per league per round, until five are picked
+    while (picks.length < 5 && round < 6) {
+      (newsByLeague || []).forEach(function (x) {
+        if (picks.length < 5 && x.list[round]) picks.push({ g: LEAGUES[x.key].label, h: x.list[round] });
+      });
+      round++;
+    }
+    if (!picks.length) return [];
+    var rows = picks.map(function (p) {
+      return '<div class="nw-row"><div class="nw-g">' + p.g + '</div><div class="nw-k">' + esc(p.h) + '</div></div>';
+    }).join('');
+    var t = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(new Date());
+    return [{
+      section: 3, seconds: SEC.news || 20,
+      html: '<div class="screen nw"><h1>SPORTS NEWS</h1><div class="nw-list">' + rows + '</div><div class="nw-foot"><div>UPDATED ' + t.toUpperCase() +
+        '</div>' + dots(3) + '</div></div>'
+    }];
+  }
+
+  /* ---------------- build + run ---------------- */
+
+  function buildScreens() {
+    var order = S.order || ['taps'];
+    return loadNews().then(function (news) {
+      HEADLINES = [];
+      var mix = [], r = 0;
+      while (HEADLINES.length < 12 && r < 6) {
+        news.forEach(function (x) {
+          if (x.list[r] && HEADLINES.length < 12) HEADLINES.push(LEAGUES[x.key].label + ': ' + x.list[r]);
+        });
+        r++;
+      }
+      return Promise.all(order.map(function (id) {
+        if (id === 'taps') return Promise.resolve([tapScreen()]);
+        if (id === 'events') return loadEvents().then(eventScreens);
+        if (id === 'news') return Promise.resolve(newsScreens(news));
+        if (LEAGUES[id]) {
+          if (!inSeason(id)) return Promise.resolve([]);
+          if (id === 'cfb') {
+            return Promise.all([loadRankings(), loadStandings('cfb')]).then(function (r2) {
+              return top25Screen(r2[0]).concat(cfbConfScreens(r2[1]));
+            });
+          }
+          return loadStandings(id).then(function (d) { return standingsScreens(id, d); });
+        }
+        return Promise.resolve([]);
+      })).then(function (lists) {
+        return [].concat.apply([], lists);
+      });
+    }).catch(function () { return [tapScreen()]; });
+  }
+
+  function show(html) {
+    var d = document.createElement('div');
+    d.className = 'layer';
+    d.innerHTML = html;
+    STAGE.appendChild(d);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { d.className = 'layer on'; }); });
+    var old = STAGE.querySelectorAll('.layer');
+    for (var i = 0; i < old.length; i++) {
+      if (old[i] !== d) {
+        (function (o) {
+          o.className = 'layer';
+          setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 900);
+        })(old[i]);
+      }
+    }
+  }
+
+  function loop() {
+    buildScreens().then(function (list) {
+      if (!list.length) list = [tapScreen()];
+      var i = 0;
+      (function next() {
+        if (i >= list.length) { loop(); return; }
+        var s = list[i++];
+        show(s.html);
+        setTimeout(next, s.seconds * 1000);
+      })();
+    });
+  }
+
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    STAGE.style.transform = 'scale(' + s + ')';
+    STAGE.style.left = ((window.innerWidth - 1920 * s) / 2) + 'px';
+    STAGE.style.top = ((window.innerHeight - 1080 * s) / 2) + 'px';
+  }
+
+  function nightlyReload() {
+    var started = Date.now();
+    setInterval(function () {
+      try {
+        var p = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
+        var h = 0, m = 0;
+        p.forEach(function (x) { if (x.type === 'hour') h = +x.value; if (x.type === 'minute') m = +x.value; });
+        if (h === (S.reloadHour == null ? 4 : S.reloadHour) && m === 0 && Date.now() - started > 3600000) location.reload();
+      } catch (e) { /* ignore */ }
+    }, 30000);
+  }
+
+  window.addEventListener('resize', fit);
+  fit();
+  show(loadingScreen());
+  nightlyReload();
+  loop();
+
+  // exposed for testing in a browser
+  window.BAR_TV = { normalizeStandings: normalizeStandings, buildScreens: buildScreens };
+})();
