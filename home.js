@@ -40,6 +40,65 @@
     return DOW[p.w] + ' ' + MON[p.m - 1].slice(0, 3) + ' ' + p.d + '  ' + h + ':' + p2(n.mi) + (n.h < 12 ? ' AM' : ' PM');
   }
 
+  /* ---- weather (Open-Meteo, no key) ---- */
+  var WX = null, LAT = S.homeLat || 35.994, LON = S.homeLon || -78.899;
+  try { var wc = JSON.parse(localStorage.getItem('homewx') || 'null'); if (wc && wc.at && wc.d) WX = wc; } catch (e) {}
+  function wxOk() { return !!WX && Date.now() - WX.at < 4 * 3600000; }
+  function wxLoad() {
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=America%2FNew_York&forecast_days=8')
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.daily || !j.current) throw 0;
+        var d = {}, t = j.daily.time;
+        for (var i = 0; i < t.length; i++) d[t[i]] = { c: j.daily.weather_code[i], hi: Math.round(j.daily.temperature_2m_max[i]), lo: Math.round(j.daily.temperature_2m_min[i]), p: j.daily.precipitation_probability_max[i] };
+        WX = { at: Date.now(), t: Math.round(j.current.temperature_2m), c: j.current.weather_code, day: j.current.is_day !== 0, d: d };
+        try { localStorage.setItem('homewx', JSON.stringify(WX)); } catch (e) {}
+      }).catch(function () {});
+  }
+  function wxName(c) {
+    if (c === 0) return 'Clear';
+    if (c === 1) return 'Mostly clear';
+    if (c === 2) return 'Partly cloudy';
+    if (c === 3) return 'Cloudy';
+    if (c === 45 || c === 48) return 'Fog';
+    if (c >= 51 && c <= 57) return 'Drizzle';
+    if (c === 66 || c === 67) return 'Freezing rain';
+    if (c >= 61 && c <= 65) return 'Rain';
+    if (c >= 71 && c <= 77) return 'Snow';
+    if (c >= 80 && c <= 82) return 'Showers';
+    if (c === 85 || c === 86) return 'Snow showers';
+    if (c >= 95) return 'Thunderstorms';
+    return 'Cloudy';
+  }
+  function wi(c, s, night) {
+    var CL = '<path d="M13 37h21a8.5 8.5 0 0 0 .5-17A11.5 11.5 0 0 0 12.5 23 7 7 0 0 0 13 37z" fill="#cfd3df"/>', o = '';
+    var SUN = '<circle cx="24" cy="24" r="9" fill="#e9c46a"/><g stroke="#e9c46a" stroke-width="3.5" stroke-linecap="round"><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.5 10.5l3.5 3.5M34 34l3.5 3.5M10.5 37.5l3.5-3.5M34 14l3.5-3.5"/></g>';
+    var MOON = '<path d="M30 7a17 17 0 1 0 11 29A14 14 0 0 1 30 7z" fill="#cfd3df"/>';
+    var SMALL = night ? '<path d="M22 6a11 11 0 1 0 7 19A9 9 0 0 1 22 6z" fill="#cfd3df"/>' : '<circle cx="19" cy="18" r="7" fill="#e9c46a"/><g stroke="#e9c46a" stroke-width="3" stroke-linecap="round"><path d="M19 5v3M6 18h3M9.5 8.5l2 2M28.5 8.5l-2 2"/></g>';
+    var DR = '<g stroke="#7fc3d8" stroke-width="3.5" stroke-linecap="round"><path d="M17 41l-2 4M25 41l-2 4M33 41l-2 4"/></g>';
+    if (c === 0) o = night ? MOON : SUN;
+    else if (c === 1 || c === 2) o = SMALL + '<g transform="translate(7 5) scale(.85)">' + CL + '</g>';
+    else if (c === 45 || c === 48) o = '<g stroke="#8b93a7" stroke-width="4" stroke-linecap="round"><path d="M8 17h32M12 26h28M8 35h32"/></g>';
+    else if (c >= 51 && c <= 67 || c >= 80 && c <= 82) o = CL + DR;
+    else if (c >= 71 && c <= 77 || c === 85 || c === 86) o = CL + '<g fill="#f4efe6"><circle cx="16" cy="43" r="2.5"/><circle cx="25" cy="43" r="2.5"/><circle cx="34" cy="43" r="2.5"/></g>';
+    else if (c >= 95) o = CL + '<path d="M26 31l-7 10h5l-2 7 9-12h-5z" fill="#e9c46a"/>';
+    else o = CL;
+    return '<svg class="wi" width="' + s + '" height="' + s + '" viewBox="0 0 48 48">' + o + '</svg>';
+  }
+  function wxHead() {
+    if (!wxOk()) return '';
+    var d = WX.d[ds(nowET().day)], bits = [];
+    if (d) { bits.push('H ' + d.hi + '° · L ' + d.lo + '°'); if (d.p != null && d.p >= 10) bits.push('Rain ' + d.p + '%'); }
+    return wi(WX.c, 70, !WX.day) + '<b>' + WX.t + '°</b><div><span>' + wxName(WX.c) + '</span>' + (bits.length ? '<small>' + bits.join(' · ') + '</small>' : '') + '</div>';
+  }
+  function wxDay(n, cls, sz) {
+    if (!wxOk()) return '';
+    var d = WX.d[ds(n)];
+    if (!d) return '';
+    return '<div class="' + cls + '">' + wi(d.c, sz) + '<b>' + d.hi + '°</b><i>/ ' + d.lo + '°</i>' + (d.p != null && d.p >= 30 ? '<em>' + d.p + '%</em>' : '') + '</div>';
+  }
+  wxLoad(); setInterval(wxLoad, 900000);
+
   /* ---- reminders ---- */
   function remOn(r, n) {
     var s = pdn(r.date);
@@ -90,8 +149,8 @@
   function frame(title, body, idx) {
     var dots = '';
     for (var i = 0; i < PAGES.length; i++) dots += '<i' + (i === idx ? ' class="a"' : '') + '></i>';
-    return '<div class="hm"><div class="hm-top"><h1>' + title + '</h1><div class="hm-clock">' + clockText() + '</div></div><div class="hm-body">' + body + '</div>' +
-      '<div class="hm-foot"><span>' + (offline ? 'OFFLINE - SHOWING LAST UPDATE' : '') + '</span><div class="hm-dots">' + dots + '</div></div></div>';
+    return '<div class="hm"><div class="hm-top"><h1>' + title + '</h1><div class="hm-wx' + (title.length > 13 ? ' s' : '') + '">' + wxHead() + '</div><div class="hm-clock">' + clockText() + '</div></div><div class="hm-body">' + body + '</div>' +
+      '<div class="hm-foot"><span>' + (offline ? 'OFFLINE - SHOWING LAST UPDATE' : wxOk() ? 'WEATHER DATA BY OPEN-METEO.COM' : '') + '</span><div class="hm-dots">' + dots + '</div></div></div>';
   }
   function month(idx) {
     var t = nowET().day, tp = dp(t), first = dn(tp.y, tp.m, 1), last = dn(tp.y, tp.m + 1, 1) - 1;
@@ -107,8 +166,8 @@
   function week(idx) {
     var t = nowET().day, s = t - dp(t).w, g = '';
     for (var n = s; n < s + 7; n++) {
-      var p = dp(n), items = dayItems(n, 8);
-      g += '<div class="wk-d' + (n === t ? ' today' : '') + '"><div class="wk-h"><b>' + DOW[p.w] + '</b><span>' + p.d + '</span></div>' + (items || '<div class="wk-e">-</div>') + '</div>';
+      var p = dp(n), items = dayItems(n, wxOk() ? 7 : 8);
+      g += '<div class="wk-d' + (n === t ? ' today' : '') + '"><div class="wk-h"><b>' + DOW[p.w] + '</b><span>' + p.d + '</span>' + wxDay(n, 'wx-d', 40) + '</div>' + (items || '<div class="wk-e">-</div>') + '</div>';
     }
     var a = dp(s), b = dp(s + 6);
     return frame('THIS WEEK', '<div class="wk" style="height:' + (1080 - 120 - 64 - 26) + 'px">' + g + '</div>', idx);
@@ -117,10 +176,10 @@
     var t = nowET().day, today = dayItems(t, 9), r = '';
     for (var n = t + 1; n <= t + 5; n++) {
       var p = dp(n), it = dayItems(n, 4);
-      r += '<div class="ag-day"><h3>' + (n === t + 1 ? 'TOMORROW' : DOW[p.w] + ' ' + MON[p.m - 1].slice(0, 3) + ' ' + p.d) + '</h3>' + (it || '<div class="ag-empty" style="font-size:30px;margin:0">Nothing planned</div>') + '</div>';
+      r += '<div class="ag-day"><h3><span>' + (n === t + 1 ? 'TOMORROW' : DOW[p.w] + ' ' + MON[p.m - 1].slice(0, 3) + ' ' + p.d) + '</span>' + wxDay(n, 'wx-r', 40) + '</h3>' + (it || '<div class="ag-empty" style="font-size:30px;margin:0">Nothing planned</div>') + '</div>';
     }
     var body = '<div class="ag" style="height:' + (1080 - 120 - 64 - 26) + 'px"><div class="ag-t"><h2>TODAY</h2>' + (today || '<div class="ag-empty">Nothing planned today</div>') + '</div><div class="ag-r"><h2>COMING UP</h2>' + r + '</div></div>';
-    return frame('TODAY &amp; COMING UP', body, idx);
+    return frame('AGENDA', body, idx);
   }
   function tdTier(t) { var n = (t || '').length; return n <= 34 ? 0 : n <= 66 ? 1 : 2; }
   function tdH(t) {
@@ -196,7 +255,7 @@
       h += '<div class="rl-i' + (late ? ' late' : x.n === t ? ' now' : '') + '"><div class="d">' + lab + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="w' + (long ? ' sm' : '') + '">' + esc(x.r.text) + '</div><div class="r">' + repLabel(x.r) + (last ? '<small>' + last + '</small>' : '') + '</div></div>';
     }
     if (rows.length > shown) h += '<div class="td-s" style="margin-top:12px">+' + (rows.length - shown) + ' MORE</div>';
-    return frame('HOME MAINTENANCE', h, idx);
+    return frame('MAINTENANCE', h, idx);
   }
   var BUILD = { month: month, week: week, agenda: agenda, todo: todo, rem: rems };
 

@@ -5,8 +5,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .layer.on{opacity:1}
 .hm{width:1920px;height:1080px;background:#161a24;display:flex;flex-direction:column;overflow:hidden}
 .hm-top{height:120px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 64px;border-bottom:6px solid #e9c46a}
-.hm-top h1{margin:0;font:700 78px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase}
-.hm-clock{font:600 46px 'Barlow Condensed',sans-serif;letter-spacing:.08em;color:#e9c46a}
+.hm-top h1{white-space:nowrap;margin:0;font:700 78px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.hm-clock{white-space:nowrap;font:600 46px 'Barlow Condensed',sans-serif;letter-spacing:.08em;color:#e9c46a}
 .hm-body{flex:1;min-height:0;padding:26px 48px 0}
 .hm-foot{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 64px;font:600 28px 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:#8b93a7}
 .hm-dots{display:flex;gap:12px}
@@ -101,3 +101,19 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .rl-i .w.sm{font-size:42px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.1}
 .ag-t .ev,.ag-t .rm{white-space:normal;align-items:flex-start}
 .ag-t .ev span,.ag-t .rm span{white-space:normal;overflow:visible;text-overflow:clip}
+
+/* weather */
+.hm-wx{display:flex;align-items:center;gap:14px;margin:0 auto;color:#f4efe6;white-space:nowrap}
+.hm-wx b{font:700 76px/1 'Barlow Condensed',sans-serif}
+.hm-wx div{display:flex;flex-direction:column;gap:2px}
+.hm-wx span{font:600 38px/1 'Barlow Condensed',sans-serif;letter-spacing:.03em}
+.hm-wx small{font:600 28px/1 'Barlow Condensed',sans-serif;letter-spacing:.05em;color:#8b93a7}
+.wi{flex:none;display:block}
+.wx-d{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;margin-top:8px;font:700 32px/1 'Barlow Condensed',sans-serif;color:#cfd3df}
+.wx-d i,.wx-r i{font-style:normal;font-weight:600;color:#8b93a7}
+.wx-d em,.wx-r em{font-style:normal;font-weight:600;color:#7fc3d8}
+.wx-d .wi{width:40px;height:40px}
+.wk-d.today .wx-d b{color:#e9c46a}
+.ag-day h3{display:flex;align-items:center;justify-content:space-between}
+.wx-r{display:flex;align-items:center;gap:8px;font:700 32px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#cfd3df}
+.hm-wx.s span{display:none}
