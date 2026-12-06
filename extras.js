@@ -168,7 +168,7 @@
     return pages.map(function (pg, pi) {
       var rows = pg.map(function (g) {
         var when = g.st === 'in' ? '<span class="live">LIVE</span>' : clock(g.t);
-        var mid = team(g.a) + ' <i>' + (g.ours && g.h.ours ? 'vs' : '@') + '</i> ' + team(g.h);
+        var mid = team(g.a) + ' <i>' + '@' + '</i> ' + team(g.h);
         if (g.st === 'in') mid += '<em>' + esc(g.a.s) + '-' + esc(g.h.s) + ' \u00b7 ' + esc(g.d) + '</em>';
         return '<div class="tv-r' + (g.ours ? ' me' : '') + (showOdds ? ' od' : '') + '"><div class="tv-t">' + when + '</div><div class="tv-l">' + g.l + '</div><div class="tv-m">' +
           (g.ours ? '<span class="star">\u2605</span>' : '') + mid + '</div><div class="tv-n">' + esc(g.nets.slice(0, 2).join(' / ') || 'Local') + '</div>' +
@@ -187,6 +187,7 @@
     var list = games.filter(function (g) { return g.st === 'in' || g.st === 'post'; });
     list.forEach(function (g) { g.rank = (g.st === 'in' ? 0 : 4) + (g.ours ? 0 : 2) + (g.nat ? 0 : 1); });
     list.sort(function (a, b) { return a.rank - b.rank || b.t - a.t; });
+    if (list.length < 3) return [];
     list = list.slice(0, 24);
     var pages = [];
     for (var i = 0; i < list.length; i += 12) pages.push(list.slice(i, i + 12));
