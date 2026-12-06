@@ -204,7 +204,7 @@
       function ymd(d) { return d.toISOString().slice(0, 10); }
       var url = 'https://api.seatgeek.com/2/events?client_id=' + encodeURIComponent(S.seatgeekId) +
         '&lat=' + (S.eventLat || 35.79) + '&lon=' + (S.eventLon || -78.78) + '&range=' + (S.eventMiles || 30) + 'mi' +
-        '&datetime_utc.gte=' + ymd(now) + '&datetime_utc.lte=' + ymd(end) + '&sort=score.desc&per_page=40';
+        '&datetime_utc.gte=' + ymd(now) + '&datetime_utc.lte=' + ymd(end) + '&sort=score.desc&per_page=100';
       return getJSON(url).then(function (j) {
         var seen = {}, out = [];
         (j.events || []).forEach(function (e) {
