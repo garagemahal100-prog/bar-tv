@@ -48,12 +48,13 @@
 
   function teamNews(t) {
     return K().cached('tnews:' + t.p + t.id, 10, function () {
-      return K().getJSON(api(t.p + '/news?team=' + t.id + '&limit=25')).then(function (j) {
+      return K().getJSON(api(t.p + '/news?team=' + t.id + '&limit=50')).then(function (j) {
         var seen = {}, out = [];
         (j.articles || []).forEach(function (a) {
           var tags = (a.categories || []).filter(function (c) { return c.type === 'team'; }).map(function (c) { return String(c.teamId); });
           var mine = tags.indexOf(t.id) >= 0 || (t.fsu && t.re.test(a.headline || ''));
           if (!mine || !a.headline || seen[a.headline]) return;
+          if (!t.fsu && tags.length > 4 && !t.re.test(a.headline)) return; /* offseason: skip league-wide stories */
           if (t.fsu && !t.re.test(a.headline) && tags.length > 3) return;
           seen[a.headline] = 1;
           out.push({ h: a.headline, w: tags.length || 99 });
@@ -87,7 +88,7 @@
           '<div class="tm-h tm-none">No new headlines right now</div>';
         return '<div class="tm-c" style="--cc:' + r.t.c + '"><div class="tm-n">' + r.t.name + '</div><div class="tm-nx">' + nx + '</div>' + hs + '</div>';
       }
-      var pro = rows.slice(0, 4), fsu = rows.slice(4);
+      var pro = rows.slice(0, 4), fsu = rows.slice(4).filter(function (r) { return r.news.length; });
       var out = [{
         section: 3, seconds: secs('ourteams', 22),
         html: shell('tm', 'OUR TEAMS', 'CANES \u00b7 BOLTS \u00b7 BUCS \u00b7 RAYS', '<div class="tm-grid" style="grid-template-columns:repeat(4,1fr)">' +
@@ -96,7 +97,7 @@
       if (fsu.some(function (r) { return r.news.length; })) {
         out.push({
           section: 3, seconds: secs('ourteams', 22),
-          html: shell('tm fs', 'GO NOLES', 'FLORIDA STATE SEMINOLES', '<div class="tm-grid" style="grid-template-columns:repeat(3,1fr)">' +
+          html: shell('tm fs', 'GO NOLES', 'FLORIDA STATE SEMINOLES', '<div class="tm-grid" style="grid-template-columns:repeat(' + fsu.length + ',1fr)">' +
             fsu.map(function (r) { return card(r, 4, 3); }).join('') + '</div>', 3)
         });
       }
