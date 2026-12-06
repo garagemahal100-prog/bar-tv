@@ -23,6 +23,8 @@
   };
 
   var HEADLINES = [];
+  var TICK_TEXT = '';
+  var TICK_T0 = Date.now();
 
   /* ---------------- helpers ---------------- */
 
@@ -210,7 +212,8 @@
   function ticker() {
     var text = HEADLINES.length ? HEADLINES.join('     •     ') : (S.barName || '');
     var secs = Math.max(30, Math.round(text.length * 0.2));
-    return '<div class="tick"><span style="animation-duration:' + secs + 's">' + esc(text) + '</span></div>';
+    if (text !== TICK_TEXT) { TICK_TEXT = text; TICK_T0 = Date.now(); }
+    return '<div class="tick"><span data-secs="' + secs + '" style="animation-duration:' + secs + 's">' + esc(text) + '</span></div>';
   }
 
   /* ---------------- screens ---------------- */
@@ -425,6 +428,11 @@
     var d = document.createElement('div');
     d.className = 'layer';
     d.innerHTML = html;
+    var tk = d.querySelector('.tick span');
+    if (tk) {
+      var secs = Number(tk.getAttribute('data-secs')) || 60;
+      tk.style.animationDelay = (-(((Date.now() - TICK_T0) / 1000) % secs)).toFixed(2) + 's';
+    }
     STAGE.appendChild(d);
     requestAnimationFrame(function () { requestAnimationFrame(function () { d.className = 'layer on'; }); });
     var old = STAGE.querySelectorAll('.layer');
