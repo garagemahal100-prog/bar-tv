@@ -237,22 +237,24 @@
   /* ================= BAR BINGO ================= */
   var BINGO = [
     'Someone yells at the TV', 'Overtime', 'Bad ref call', 'Replay review', 'Beer gets spilled', 'Group chat blows up', 'Commercial break runs long',
-    'Someone checks fantasy', 'Hot take from the end of the bar', 'Dead silence at a big moment', 'High five with a stranger', 'Someone says “I knew it”',
-    'Announcer says “unbelievable”', 'Fight song sung off-key', 'Gators joke', 'Another round ordered', 'Phone dies', 'Rally towel',
-    'Kicker misses', 'Power play', 'Someone leaves early', 'Fan stands up for no reason', 'Goalie gets pulled', 'Walk-off anything',
-    'Someone says “this team always chokes”', 'Pitching change', 'Fumble', 'Slow-mo replay', 'Jersey from 2009', 'Pizza arrives',
-    'Someone explains the rules', 'Big upset', 'Fight breaks out (on the ice)', 'Timeout right before the play', 'Chant starts', 'Mascot on screen',
-    'Cheers for the other team’s loss', 'Heckling the visiting team', 'Penalty flag', 'Clutch shot'
+    'Hot take from the end of the bar', 'Dead silence at a big moment', 'High five with a stranger', 'Someone says “I knew it”',
+    'Announcer says “unbelievable”', 'Fight song sung off-key', 'Another round ordered', 'Phone dies', 'Rally towel',
+    'Someone leaves early', 'Fan stands up for no reason', 'Someone says “this team always chokes”', 'Slow-mo replay', 'Jersey from 2009', 'Pizza arrives',
+    'Someone explains the rules', 'Big upset', 'Timeout right before the play', 'Chant starts', 'Mascot on screen',
+    'Cheers for the other team’s loss', 'Heckling the visiting team', 'Clutch moment', 'Wings arrive', 'Bartender gets slammed',
+    'Someone loses a bet', 'Toast with a stranger', 'Selfie at the bar', 'Someone says “one more”', 'Crowd groans together',
+    'Comeback in the final minutes', 'Lead changes hands', 'Rival jersey spotted', 'Trash talk between friends', 'Song request',
+    'Someone orders nachos', 'Last-second finish'
   ];
   function bingo() {
     var st = null;
-    try { st = JSON.parse(localStorage.getItem('barm:bingo') || 'null'); } catch (e) { st = null; }
+    try { st = JSON.parse(localStorage.getItem('barm:bingo2') || 'null'); } catch (e) { st = null; }
     if (!st || !st.c || st.c.length !== 25) st = newCard();
     function newCard() {
       var c = shuffle(BINGO).slice(0, 24); c.splice(12, 0, 'FREE SPACE');
       var s = { c: c, m: [12] }; save(s); return s;
     }
-    function save(s) { try { localStorage.setItem('barm:bingo', JSON.stringify(s)); } catch (e) { /* ignore */ } }
+    function save(s) { try { localStorage.setItem('barm:bingo2', JSON.stringify(s)); } catch (e) { /* ignore */ } }
     function lines() {
       var L = [], i; for (i = 0; i < 5; i++) { L.push([0, 1, 2, 3, 4].map(function (x) { return i * 5 + x; })); L.push([0, 1, 2, 3, 4].map(function (x) { return x * 5 + i; })); }
       L.push([0, 6, 12, 18, 24]); L.push([4, 8, 12, 16, 20]); return L;
