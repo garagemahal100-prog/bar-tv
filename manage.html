@@ -29,6 +29,17 @@
   .days label.on{border-color:#e9c46a;color:#e9c46a}
   .hint{color:#8b93a7;font-size:14px;margin:6px 0 12px}
   .hide{display:none}
+  .row .acts{display:flex;align-items:center;gap:4px;flex:none}
+  .okb{background:#6fb3a0;color:#161a24;border:0;border-radius:8px;font-size:15px;font-weight:700;padding:9px 12px}
+  .late{color:#ff8a65}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+  .chips button{background:#1f2431;color:#cfd3df;border:2px solid #343c52;border-radius:18px;padding:7px 12px;font-size:14px}
+  .every{display:flex;gap:8px}
+  .every.hide{display:none}
+  .every input{width:35%}
+  .every select{flex:1}
+  .cnt{color:#8b93a7;font-size:13px;text-align:right;margin:-4px 2px 10px}
+  h2{font-size:17px;margin:18px 0 6px;color:#e9c46a}
 </style>
 </head>
 <body>
@@ -44,17 +55,22 @@
 
   <div id="p-todo">
     <input id="ttext" placeholder="Add a to-do" maxlength="120">
+    <div class="cnt" id="tcnt">0 / 120 &middot; about 60 or fewer reads best on the TV</div>
     <button class="go" id="tadd">Add</button>
     <div id="tlist"></div>
     <button class="sub" id="tclear">Clear finished items</button>
   </div>
 
   <div id="p-rem" class="hide">
+    <h2>Home maintenance</h2>
+    <div class="hint">Tap a starter to fill in the form, set when it is next due, then tap Add. Reminders stay on the TV until you tap Done.</div>
+    <div class="chips" id="starters"></div>
     <input id="rtext" placeholder="Remind us to..." maxlength="120">
+    <div class="hint">Next due date (and a time, if you want one):</div>
     <input id="rdate" type="date">
     <input id="rtime" type="time">
-    <div class="hint">Time is optional.</div>
-    <select id="rrep"><option value="none">Just once</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select>
+    <select id="rrep"><option value="none">Just once</option><option value="every">Repeats every...</option><option value="daily">Every day</option><option value="weekly">Every week on chosen days</option></select>
+    <div class="every hide" id="revery"><input id="rn" type="number" min="1" max="60" value="3" inputmode="numeric"><select id="ru"><option value="day">days</option><option value="week">weeks</option><option value="month" selected>months</option><option value="year">years</option></select></div>
     <div class="days hide" id="rdays"></div>
     <button class="go" id="radd">Add reminder</button>
     <div id="rlist"></div>
@@ -117,7 +133,11 @@
     open.concat(done).forEach(function (x) { h += '<div class="row' + (x.done ? ' done' : '') + '"><div class="box" data-tg="' + x.id + '"></div><div class="t" data-tg="' + x.id + '">' + esc(x.text) + '</div><button class="x" data-del="' + x.id + '">&times;</button></div>'; });
     $('tlist').innerHTML = h || '<div class="hint">Nothing on the list.</div>';
   }
+  function dnum(str) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str || ''); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : 0; }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function nice(str) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str || ''); return m ? MON[+m[2] - 1] + ' ' + (+m[3]) : ''; }
   function repText(r) {
+    if (r.rep === 'every') { var n = r.n || 1, u = r.unit || 'month'; return n === 1 ? 'every ' + u : 'every ' + n + ' ' + u + 's'; }
     if (r.rep === 'daily') return 'every day';
     if (r.rep === 'weekly') { var d = r.days && r.days.length ? r.days : [new Date(r.date + 'T12:00:00Z').getUTCDay()]; return 'every ' + d.map(function (x) { return DOW[x]; }).join(', '); }
     if (r.rep === 'monthly') return 'every month';
@@ -125,9 +145,13 @@
     return 'once';
   }
   function rems(l) {
-    var h = '';
+    var h = '', t = dnum(today());
     l.slice().sort(function (a, b) { return a.date.localeCompare(b.date); }).forEach(function (r) {
-      h += '<div class="row"><div class="t">' + esc(r.text) + '<small>' + r.date + (r.time ? ' ' + r.time : '') + ' &middot; ' + repText(r) + '</small></div><button class="x" data-rdel="' + r.id + '">&times;</button></div>';
+      var pend = !r.rep || r.rep === 'none' || r.rep === 'every', late = pend && dnum(r.date) < t, st;
+      if (late) { var dd = t - dnum(r.date); st = '<span class="late">Overdue ' + dd + (dd === 1 ? ' day' : ' days') + '</span>'; }
+      else st = (pend ? 'Due ' : 'Starts ') + nice(r.date) + (r.time ? ' ' + r.time : '');
+      var extra = ' &middot; ' + repText(r) + (r.last ? ' &middot; last done ' + nice(r.last) : '');
+      h += '<div class="row"><div class="t">' + esc(r.text) + '<small>' + st + extra + '</small></div><div class="acts">' + (pend ? '<button class="okb" data-rdone="' + r.id + '">Done</button>' : '') + '<button class="x" data-rdel="' + r.id + '">&times;</button></div></div>';
     });
     $('rlist').innerHTML = h || '<div class="hint">No reminders.</div>';
   }
@@ -140,19 +164,38 @@
     var t = e.target, id = t.getAttribute('data-tg'), d = t.getAttribute('data-del');
     if (id) edit({ kind: 'todo', op: 'toggle', id: id }); else if (d) edit({ kind: 'todo', op: 'del', id: d });
   };
-  $('rlist').onclick = function (e) { var d = e.target.getAttribute('data-rdel'); if (d) edit({ kind: 'rem', op: 'del', id: d }); };
+  $('rlist').onclick = function (e) {
+    var d = e.target.getAttribute('data-rdel'), k = e.target.getAttribute('data-rdone');
+    if (d) { if (confirm('Delete this reminder for good?')) edit({ kind: 'rem', op: 'del', id: d }); }
+    else if (k) edit({ kind: 'rem', op: 'done', id: k }).then(function (j) {
+      if (!j) return;
+      var x = null; for (var i = 0; i < j.list.length; i++) if (j.list[i].id === k) x = j.list[i];
+      say(x ? 'Done. Next due ' + nice(x.date) + '.' : 'Done.');
+    });
+  };
+  $('ttext').oninput = function () { $('tcnt').innerHTML = this.value.length + ' / 120 &middot; about 60 or fewer reads best on the TV'; };
+  var STARTERS = [['Change HVAC filter', 3, 'month'], ['Test smoke and CO alarms, swap batteries', 6, 'month'], ['Flush water heater', 1, 'year'], ['Clean dryer vent', 1, 'year'], ['Clean gutters', 6, 'month'], ['Replace fridge water filter', 6, 'month'], ['Test GFCI outlets', 6, 'month'], ['Run dishwasher cleaner', 3, 'month'], ['Check fire extinguishers', 1, 'year'], ['Clean range hood filter', 3, 'month']];
+  var sh = '';
+  STARTERS.forEach(function (s, i) { sh += '<button data-st="' + i + '">' + esc(s[0].replace(/, swap batteries/, '')) + '</button>'; });
+  $('starters').innerHTML = sh;
+  $('starters').onclick = function (e) {
+    var i = e.target.getAttribute('data-st'); if (i == null) return;
+    var s = STARTERS[+i];
+    $('rtext').value = s[0]; $('rrep').value = 'every'; $('rn').value = s[1]; $('ru').value = s[2];
+    $('rrep').onchange(); say('Filled in. Pick the next due date, then tap Add reminder.');
+  };
 
   $('rdate').value = today();
   var dh = '';
   for (var d = 0; d < 7; d++) dh += '<label data-d="' + d + '">' + DOW[d] + '</label>';
   $('rdays').innerHTML = dh;
   $('rdays').onclick = function (e) { var l = e.target; if (l.getAttribute('data-d') != null) l.className = l.className ? '' : 'on'; };
-  $('rrep').onchange = function () { $('rdays').className = this.value === 'weekly' ? 'days' : 'days hide'; };
+  $('rrep').onchange = function () { var v = $('rrep').value; $('rdays').className = v === 'weekly' ? 'days' : 'days hide'; $('revery').className = v === 'every' ? 'every' : 'every hide'; };
   $('radd').onclick = function () {
     var text = $('rtext').value; if (!text.trim()) { say('Type the reminder first.'); return; }
     var days = [], ls = $('rdays').querySelectorAll('label.on');
     for (var i = 0; i < ls.length; i++) days.push(+ls[i].getAttribute('data-d'));
-    edit({ kind: 'rem', op: 'add', text: text, date: $('rdate').value, time: $('rtime').value, rep: $('rrep').value, days: days }).then(function (j) { if (j) { $('rtext').value = ''; say('Added.'); } });
+    edit({ kind: 'rem', op: 'add', text: text, date: $('rdate').value, time: $('rtime').value, rep: $('rrep').value, n: $('rn').value, unit: $('ru').value, days: days }).then(function (j) { if (j) { $('rtext').value = ''; say('Added.'); } });
   };
   $('cgo').onclick = function () {
     call('/home/pair', { code: $('code').value }).then(function () { $('code').value = ''; say('Connected. The TV will start in a few seconds.'); }).catch(function (e) { say(e.message); });

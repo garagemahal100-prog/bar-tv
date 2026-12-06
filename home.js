@@ -51,9 +51,13 @@
     if (r.rep === 'yearly') return a.d === b.d && a.m === b.m;
     return n === s;
   }
+  function pending(r) { return !r.rep || r.rep === 'none' || r.rep === 'every'; }
   function remsOn(n) {
-    var out = [], l = (data && data.rem) || [];
-    for (var i = 0; i < l.length; i++) if (remOn(l[i], n)) out.push(l[i]);
+    var out = [], l = (data && data.rem) || [], t = nowET().day;
+    for (var i = 0; i < l.length; i++) {
+      if (remOn(l[i], n)) out.push(l[i]);
+      else if (n === t && pending(l[i]) && pdn(l[i].date) < t) out.push(l[i]);
+    }
     out.sort(function (a, b) { return (a.time || '99').localeCompare(b.time || '99'); });
     return out;
   }
@@ -69,12 +73,15 @@
     var lbl = e.ad && e.d !== e.e && ds(day) !== e.d ? e.t + ' (cont.)' : e.t;
     return '<div class="' + cls + '">' + tm + '<span>' + esc(lbl) + '</span></div>';
   }
-  function rmHtml(r) { return '<div class="rm">' + (r.time ? '<b>' + t12(r.time) + '</b>' : '') + '<span>' + esc(r.text) + '</span></div>'; }
+  function rmHtml(r, day) {
+    var late = pending(r) && pdn(r.date) < day && day === nowET().day;
+    return '<div class="rm' + (late ? ' late' : '') + '">' + (late ? '<b>LATE</b>' : r.time ? '<b>' + t12(r.time) + '</b>' : '') + '<span>' + esc(r.text) + '</span></div>';
+  }
   function dayItems(n, max, noDaily) {
     var items = [], ev = eventsOn(n), rm = remsOn(n), i;
     if (noDaily) rm = rm.filter(function (r) { return r.rep !== 'daily'; });
     for (i = 0; i < ev.length; i++) items.push(evHtml(ev[i], n));
-    for (i = 0; i < rm.length; i++) items.push(rmHtml(rm[i]));
+    for (i = 0; i < rm.length; i++) items.push(rmHtml(rm[i], n));
     if (items.length > max) { var extra = items.length - (max - 1); items = items.slice(0, max - 1); items.push('<div class="more">+' + extra + ' more</div>'); }
     return items.join('');
   }
@@ -115,25 +122,50 @@
     var body = '<div class="ag" style="height:' + (1080 - 120 - 64 - 26) + 'px"><div class="ag-t"><h2>TODAY</h2>' + (today || '<div class="ag-empty">Nothing planned today</div>') + '</div><div class="ag-r"><h2>COMING UP</h2>' + r + '</div></div>';
     return frame('TODAY &amp; COMING UP', body, idx);
   }
+  function tdTier(t) { var n = (t || '').length; return n <= 34 ? 0 : n <= 66 ? 1 : 2; }
+  function tdH(t) {
+    var n = (t || '').length, k = tdTier(t);
+    if (k === 0) return 82;
+    if (k === 1) return (n > 40 ? 2 : 1) * 49 + 24;
+    return Math.min(3, Math.ceil(n / 52)) * 41 + 24;
+  }
+  function tdItem(x, done) { return '<div class="td-i t' + tdTier(x.text) + (done ? ' done' : '') + '"><span>' + esc(x.text) + '</span></div>'; }
   function todo(idx) {
-    var l = (data && data.todos) || [], open = [], done = [], i;
+    var l = (data && data.todos) || [], open = [], done = [], i, H = 800;
     for (i = 0; i < l.length; i++) (l[i].done ? done : open).push(l[i]);
-    var h = '';
-    if (!l.length) h = '<div class="empty">NOTHING ON THE LIST</div>';
-    else {
-      h = '<div class="td">';
-      for (i = 0; i < open.length && i < 16; i++) h += '<div class="td-i"><span>' + esc(open[i].text) + '</span></div>';
-      if (open.length > 16) h += '<div class="td-s">+' + (open.length - 16) + ' MORE</div>';
-      if (!open.length) h += '<div class="td-s">ALL DONE</div>';
-      if (done.length) {
-        h += '<div class="td-s">DONE</div>';
-        for (i = 0; i < done.length && i < 6; i++) h += '<div class="td-i done"><span>' + esc(done[i].text) + '</span></div>';
-      }
-      h += '</div>';
+    if (!l.length) return frame('TO DO', '<div class="empty">NOTHING ON THE LIST</div>', idx);
+    var ents = [], total = 0;
+    for (i = 0; i < open.length; i++) ents.push({ h: tdH(open[i].text), html: tdItem(open[i], false), open: true });
+    if (!open.length) ents.push({ h: 56, html: '<div class="td-s">ALL DONE</div>' });
+    if (done.length) {
+      ents.push({ h: 56, html: '<div class="td-s">DONE</div>' });
+      for (i = 0; i < done.length && i < 6; i++) ents.push({ h: tdH(done[i].text), html: tdItem(done[i], true) });
     }
+    var maxH = 0;
+    for (i = 0; i < ents.length; i++) { total += ents[i].h; if (ents[i].h > maxH) maxH = ents[i].h; }
+    function layout(budget) {
+      var cols = [[], []], used = [0, 0], c = 0, hidden = 0, dropped = 0, j;
+      for (j = 0; j < ents.length; j++) {
+        while (c < 2 && used[c] + ents[j].h > budget) c++;
+        if (c >= 2) { dropped++; if (ents[j].open) hidden++; continue; }
+        cols[c].push(ents[j]); used[c] += ents[j].h;
+      }
+      return { cols: cols, used: used, hidden: hidden, dropped: dropped };
+    }
+    var res = layout(total <= 2 * H ? Math.min(H, Math.ceil(total / 2) + maxH) : H);
+    if (res.dropped && total <= 2 * H) res = layout(H);
+    var cols = res.cols, used = res.used, hidden = res.hidden, k;
+    if (hidden) {
+      while (cols[1].length && used[1] + 56 > H) { var p = cols[1].pop(); used[1] -= p.h; if (p.open) hidden++; }
+      cols[1].push({ html: '<div class="td-s">+' + hidden + ' MORE</div>', h: 56 });
+    }
+    var h = '<div class="td">';
+    for (k = 0; k < 2; k++) { h += '<div class="tdc">'; for (i = 0; i < cols[k].length; i++) h += cols[k][i].html; h += '</div>'; }
+    h += '</div>';
     return frame('TO DO', h, idx);
   }
   function repLabel(r) {
+    if (r.rep === 'every') { var n = r.n || 1, u = r.unit || 'month'; return n === 1 ? 'every ' + u : 'every ' + n + ' ' + u + 's'; }
     if (r.rep === 'daily') return 'every day';
     if (r.rep === 'weekly') {
       var d = r.days && r.days.length ? r.days : [dp(pdn(r.date)).w];
@@ -143,19 +175,28 @@
     if (r.rep === 'yearly') return 'yearly';
     return 'once';
   }
+  function dlabel(n) { var p = dp(n); return DOW[p.w] + ' ' + MON[p.m - 1].slice(0, 3) + ' ' + p.d; }
   function rems(idx) {
     var t = nowET().day, l = (data && data.rem) || [], rows = [], i, k;
     for (i = 0; i < l.length; i++) {
+      if (pending(l[i])) { rows.push({ r: l[i], n: pdn(l[i].date) }); continue; }
       for (k = t; k < t + 400; k++) if (remOn(l[i], k)) { rows.push({ r: l[i], n: k }); break; }
     }
     rows.sort(function (a, b) { return a.n - b.n || (a.r.time || '').localeCompare(b.r.time || ''); });
-    var h = '';
+    var h = '', max = 9, used = 0, shown = 0;
     if (!rows.length) h = '<div class="empty">NO REMINDERS</div>';
-    for (i = 0; i < rows.length && i < 12; i++) {
-      var x = rows[i], p = dp(x.n), lab = x.n === t ? 'TODAY' : x.n === t + 1 ? 'TOMORROW' : DOW[p.w] + ' ' + MON[p.m - 1].slice(0, 3) + ' ' + p.d;
-      h += '<div class="rl-i' + (x.n === t ? ' now' : '') + '"><div class="d">' + lab + (x.r.time ? '<small>' + t12(x.r.time) + '</small>' : '') + '</div><div class="w">' + esc(x.r.text) + '</div><div class="r">' + repLabel(x.r) + '</div></div>';
+    for (i = 0; i < rows.length && i < max; i++) {
+      var x = rows[i], late = x.n < t, lab, sub = '', long = x.r.text.length > 38;
+      var eh = (late || x.r.time || x.r.last ? 112 : 82) + (long && !(late || x.r.time) ? 30 : 0);
+      if (used + eh > 800 && i > 0) break;
+      used += eh; shown++;
+      if (late) { var dd = t - x.n; lab = dd + (dd === 1 ? ' DAY LATE' : ' DAYS LATE'); sub = 'was due ' + dlabel(x.n); }
+      else { lab = x.n === t ? 'TODAY' : x.n === t + 1 ? 'TOMORROW' : dlabel(x.n); if (x.r.time) sub = t12(x.r.time); }
+      var last = x.r.last ? 'last done ' + dlabel(pdn(x.r.last)).slice(4) + (t - pdn(x.r.last) > 180 ? ' ' + dp(pdn(x.r.last)).y : '') : '';
+      h += '<div class="rl-i' + (late ? ' late' : x.n === t ? ' now' : '') + '"><div class="d">' + lab + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="w' + (long ? ' sm' : '') + '">' + esc(x.r.text) + '</div><div class="r">' + repLabel(x.r) + (last ? '<small>' + last + '</small>' : '') + '</div></div>';
     }
-    return frame('REMINDERS', h, idx);
+    if (rows.length > shown) h += '<div class="td-s" style="margin-top:12px">+' + (rows.length - shown) + ' MORE</div>';
+    return frame('HOME MAINTENANCE', h, idx);
   }
   var BUILD = { month: month, week: week, agenda: agenda, todo: todo, rem: rems };
 
