@@ -491,7 +491,7 @@
   window.BAR_EXTRA = {
     has: function (id) { return !!BUILD[id]; },
     build: function (id) { return safe(BUILD[id](), []); },
-    tickerExtra: function () { return safe(tickerExtra(), []); },
+    tickerExtra: function () { return Promise.resolve().then(function () { return tickerExtra(); }).catch(function () { return []; }); },
     _t: { parseEvent: parseEvent, tvPages: tvPages, scorePages: scorePages, bigDates: bigDates, trivia: trivia, seedScreen: seedScreen }
   };
 })();
