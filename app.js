@@ -11,7 +11,8 @@
     nba: { label: 'NBA', path: 'basketball/nba' },
     nhl: { label: 'NHL', path: 'hockey/nhl' },
     mlb: { label: 'MLB', path: 'baseball/mlb' },
-    cfb: { label: 'CFB', path: 'football/college-football' }
+    cfb: { label: 'CFB', path: 'football/college-football' },
+    cbb: { label: 'CBB', path: 'basketball/mens-college-basketball' }
   };
 
   // Row sizes for each league's standings layout
@@ -91,7 +92,7 @@
 
   function recordOf(e, key) {
     var w = sv(e, 'wins'), l = sv(e, 'losses');
-    if (key === 'cfb') return sd(e, 'overall') || (w + '-' + l);
+    if (key === 'cfb' || key === 'cbb') return sd(e, 'overall') || (w + '-' + l);
     if (key === 'nhl') return w + '-' + l + '-' + (sv(e, 'otLosses') || sv(e, 'overtimeLosses'));
     if (key === 'nfl') { var t = sv(e, 'ties'); return w + '-' + l + (t ? '-' + t : ''); }
     return w + '-' + l;
@@ -99,7 +100,7 @@
 
   function sortKey(e, key) {
     if (key === 'nhl') return [sv(e, 'points'), sv(e, 'wins')];
-    if (key === 'cfb') {
+    if (key === 'cfb' || key === 'cbb') {
       var m = /(\d+)-(\d+)/.exec(sd(e, 'vs. Conf.'));
       var cw = m ? (+m[1]) / (((+m[1]) + (+m[2])) || 1) : 0;
       return [cw, sv(e, 'wins')];
@@ -162,9 +163,10 @@
     });
   }
 
-  function loadRankings() {
-    var path = '/apis/site/v2/sports/football/college-football/rankings';
-    return cached('rankings:cfb', 30, function () {
+  function loadRankings(key) {
+    key = key || 'cfb';
+    var path = '/apis/site/v2/sports/' + LEAGUES[key].path + '/rankings';
+    return cached('rankings:' + key, 30, function () {
       return getJSON(espnUrl(path)).then(function (j) {
         var polls = j.rankings || [], ap = null;
         polls.forEach(function (p) {
@@ -310,7 +312,8 @@
     return out;
   }
 
-  function top25Screen(list) {
+  function top25Screen(list, key) {
+    key = key || 'cfb';
     if (!list || !list.length) return [];
     function row(x, i) {
       return '<div class="row" style="height:56px"><div class="p' + (i < 4 ? ' l' : '') + '">' + (i + 1) +
@@ -321,7 +324,7 @@
     var right = list.slice(13, 25).map(function (x, i) { return row(x, i + 13); }).join('');
     return [{
       section: 1, seconds: SEC.standings || 15,
-      html: '<div class="screen st" data-theme="cfb"><div class="band"></div><div class="st-top"><h1>TOP 25</h1><div class="st-right">AP POLL · TOP 4 HIGHLIGHTED</div></div>' +
+      html: '<div class="screen st" data-theme="' + key + '"><div class="band"></div><div class="st-top"><h1>TOP 25</h1><div class="st-right">' + (key === 'cbb' ? 'MEN\'S BASKETBALL · ' : '') + 'AP POLL · TOP 4 HIGHLIGHTED</div></div>' +
         '<div class="st-body" style="grid-template-columns:1fr 1fr;column-gap:80px"><div>' + left + '</div><div>' + right +
         '</div></div><div class="st-foot">' + ticker() + dots(1) + '</div></div>'
     }];
@@ -337,10 +340,23 @@
     'Pac-12 Conference', 'FBS Independents', 'American Conference', 'Mountain West Conference', 'Sun Belt Conference',
     'Mid-American Conference', 'Conference USA'];
 
-  function cfbConfScreens(data) {
+  var CBB_ORDER = ['Atlantic Coast Conference', 'Big Ten Conference', 'Southeastern Conference', 'Big 12 Conference', 'Big East Conference',
+    'Atlantic 10 Conference', 'Mountain West Conference', 'West Coast Conference', 'American Conference', 'Missouri Valley Conference',
+    'Pac-12 Conference', 'Conference USA'];
+  var CBB_NAMES = {
+    'Atlantic Coast Conference': 'ACC', 'Big Ten Conference': 'BIG TEN', 'Southeastern Conference': 'SEC', 'Big 12 Conference': 'BIG 12',
+    'Big East Conference': 'BIG EAST', 'Atlantic 10 Conference': 'ATLANTIC 10', 'Mountain West Conference': 'MOUNTAIN WEST',
+    'West Coast Conference': 'WEST COAST', 'American Conference': 'AMERICAN', 'Missouri Valley Conference': 'MISSOURI VALLEY',
+    'Pac-12 Conference': 'PAC-12', 'Conference USA': 'CONFERENCE USA'
+  };
+
+  function cfbConfScreens(data, key) {
+    key = key || 'cfb';
     if (!data || !data.length) return [];
+    var ORD = key === 'cbb' ? CBB_ORDER : CFB_ORDER;
+    var NAMES = key === 'cbb' ? CBB_NAMES : CFB_NAMES;
     var list = data.slice().sort(function (a, b) {
-      var x = CFB_ORDER.indexOf(a.name), y = CFB_ORDER.indexOf(b.name);
+      var x = ORD.indexOf(a.name), y = ORD.indexOf(b.name);
       return (x === -1 ? 99 : x) - (y === -1 ? 99 : y);
     });
     var pages = [list.slice(0, 6), list.slice(6, 12)].filter(function (p) { return p.length; });
@@ -351,12 +367,12 @@
           return '<div class="row" style="height:60px"><div class="t" style="font-size:34px;margin-left:8px">' + esc(t.n) +
             '</div><div class="r" style="width:130px">' + esc(t.r) + '</div></div>';
         }).join('');
-        var nm = CFB_NAMES[conf.name] || String(conf.name).replace(/ Conference/, '').toUpperCase();
+        var nm = NAMES[conf.name] || String(conf.name).replace(/ Conference/, '').toUpperCase();
         return '<div><div class="hd"><div>' + esc(nm) + '</div><span>OVERALL</span></div>' + rows + '</div>';
       }).join('');
       return {
         section: 1, seconds: SEC.standings || 15,
-        html: '<div class="screen st" data-theme="cfb"><div class="band"></div><div class="st-top"><h1>CONFERENCES</h1><div class="st-right">COLLEGE FOOTBALL · ' +
+        html: '<div class="screen st" data-theme="' + key + '"><div class="band"></div><div class="st-top"><h1>CONFERENCES</h1><div class="st-right">' + (key === 'cbb' ? 'COLLEGE BASKETBALL' : 'COLLEGE FOOTBALL') + ' · ' +
           (pi + 1) + ' OF ' + pages.length + '</div></div><div class="st-body" style="grid-template-columns:repeat(3,1fr);column-gap:40px;row-gap:20px;padding-top:8px">' +
           blocks + '</div><div class="st-foot">' + ticker() + dots(1) + '</div></div>'
       };
@@ -421,6 +437,159 @@
 
   /* ---------------- build + run ---------------- */
 
+  /* ---------- March Madness bracket ---------- */
+  var REGION_ORDER = ['East', 'West', 'South', 'Midwest'];
+  var SEED_ORDER = [1, 8, 5, 4, 6, 3, 7, 2];
+  var ROUND_LABELS = ['ROUND OF 64', 'ROUND OF 32', 'SWEET 16', 'ELITE 8'];
+  var ROUND_CODE = { '1st Round': 1, '2nd Round': 2, 'Sweet 16': 3, 'Elite 8': 4, 'Final Four': 5, 'National Championship': 6 };
+
+  function bracketDays() {
+    var p = {};
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric' })
+        .formatToParts(new Date()).forEach(function (x) { p[x.type] = +x.value; });
+    } catch (e) { return []; }
+    if (!((p.month === 3 && p.day >= 15) || (p.month === 4 && p.day <= 10))) return [];
+    var days = [], d;
+    for (d = 15; d <= 31; d++) days.push(p.year + '03' + d);
+    for (d = 1; d <= 10; d++) days.push(p.year + '04' + (d < 10 ? '0' + d : d));
+    return days;
+  }
+
+  function loadBracket(daysOverride) {
+    var days = daysOverride || bracketDays();
+    if (!days.length) return Promise.resolve([]);
+    return cached(daysOverride ? 'bracket:test' : 'bracket', daysOverride ? 0 : 3, function () {
+      return Promise.all(days.map(function (d) {
+        var path = '/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?dates=' + d + '&groups=100&limit=100';
+        return getJSON(espnUrl(path)).then(function (j) { return j.events || []; }, function () { return []; });
+      })).then(function (lists) {
+        var out = [];
+        [].concat.apply([], lists).forEach(function (ev) {
+          var c = (ev.competitions || [])[0];
+          if (!c) return;
+          var head = ((c.notes || [])[0] || {}).headline || '';
+          var m = /Championship - (?:(\w+) Region - )?(.+)$/.exec(head);
+          var rc = m ? ROUND_CODE[m[2]] : 0;
+          if (!rc) return;
+          var teams = (c.competitors || []).map(function (t) {
+            var sd2 = t.curatedRank && t.curatedRank.current;
+            return {
+              n: (t.team && (t.team.shortDisplayName || t.team.displayName)) || 'TBD',
+              seed: sd2 >= 1 && sd2 <= 16 ? sd2 : 0,
+              score: t.score == null ? '' : String(t.score),
+              win: !!t.winner
+            };
+          });
+          if (teams.length === 2 && teams[0].seed && teams[1].seed && teams[0].seed > teams[1].seed) teams.reverse();
+          var st = (ev.status && ev.status.type) || {};
+          out.push({ r: rc, reg: m[1] || '', teams: teams, state: st.state || 'pre', meta: st.shortDetail || '', date: ev.date || '' });
+        });
+        return out;
+      });
+    }).then(function (d) { return d || []; });
+  }
+
+  function teamRow(t, g) {
+    var tbd = !t || !t.n || t.n === 'TBD';
+    var cls = 'bk-t' + (tbd ? ' tbd' : '') + (!tbd && g && g.state === 'post' ? (t.win ? ' w' : ' x') : '');
+    return '<div class="' + cls + '"><b>' + (!tbd && t.seed ? t.seed : '') + '</b><span>' + esc(tbd ? 'TBD' : t.n) + '</span><i>' +
+      (g && g.state !== 'pre' && !tbd ? esc(t.score) : '') + '</i></div>';
+  }
+
+  function nodeHtml(parts, g, big) {
+    var a = parts[0] || null, b = parts[1] || null;
+    var meta = g ? String(g.meta || '').replace(/ E[SD]T$/, '') : '';
+    return '<div class="bk-g' + (g && g.state === 'in' ? ' live' : '') + (big ? ' big' : '') + '">' + teamRow(a, g) + teamRow(b, g) +
+      '<div class="bk-m">' + esc(g && g.state === 'in' ? 'LIVE · ' + meta : meta) + '</div></div>';
+  }
+
+  function winnerOf(node) {
+    if (!node || !node.g || node.g.state !== 'post') return null;
+    var w = null;
+    node.g.teams.forEach(function (t) { if (t.win) w = { n: t.n, seed: t.seed, score: '', win: false }; });
+    return w;
+  }
+
+  function seedRank(g) {
+    var s = 99;
+    g.teams.forEach(function (t) { if (t.seed && t.seed < s) s = t.seed; });
+    var i = SEED_ORDER.indexOf(s);
+    return i === -1 ? 99 : i;
+  }
+
+  function regionScreen(name, games) {
+    var rounds = [[], [], [], []];
+    games.forEach(function (g) { if (g.r >= 1 && g.r <= 4) rounds[g.r - 1].push(g); });
+    var r1 = rounds[0].slice().sort(function (a, b) { return seedRank(a) - seedRank(b); });
+    if (!r1.length) return null;
+    var slot = {};
+    r1.forEach(function (g, i) { g.teams.forEach(function (t) { slot[t.n] = i; }); });
+    var nodes = [r1.map(function (g) { return { g: g }; })];
+    var r, k;
+    for (r = 1; r < 4; r++) {
+      var col = [];
+      for (k = 0; k < r1.length >> r; k++) col.push({ g: null });
+      nodes.push(col);
+    }
+    for (r = 1; r < 4; r++) {
+      rounds[r].forEach(function (g) {
+        var idx;
+        g.teams.forEach(function (t) { if (idx === undefined && slot[t.n] !== undefined) idx = slot[t.n]; });
+        if (idx !== undefined && nodes[r][idx >> r]) nodes[r][idx >> r].g = g;
+      });
+    }
+    var cols = nodes.map(function (col, ri) {
+      var slots = col.map(function (node, ki) {
+        var parts = node.g ? node.g.teams : (ri === 0 ? [] : [winnerOf(nodes[ri - 1][2 * ki]), winnerOf(nodes[ri - 1][2 * ki + 1])]);
+        var cls = 'bk-slot' + (ri < 3 ? (ki % 2 === 0 ? ' up' : ' dn') : '');
+        return '<div class="' + cls + '">' + nodeHtml(parts, node.g) + '</div>';
+      }).join('');
+      return '<div class="bk-col">' + slots + '</div>';
+    }).join('');
+    var heads = ROUND_LABELS.map(function (l) { return '<div>' + l + '</div>'; }).join('');
+    return {
+      section: 1, seconds: SEC.bracket || SEC.standings || 15,
+      html: '<div class="screen bk"><div class="bk-top"><h1>' + esc(String(name).toUpperCase()) + ' REGION</h1><div class="bk-sub">MARCH MADNESS</div></div>' +
+        '<div class="bk-hd">' + heads + '</div><div class="bk-body">' + cols + '</div><div class="bk-foot">' + ticker() + dots(1) + '</div></div>'
+    };
+  }
+
+  function finalFourScreen(finals) {
+    var semis = finals.filter(function (g) { return g.r === 5; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var champ = null;
+    finals.forEach(function (g) { if (g.r === 6) champ = g; });
+    if (!semis.length && !champ) return null;
+    while (semis.length < 2) semis.push(null);
+    var s = semis.map(function (g) {
+      return '<div class="ff-box"><div class="ff-l">SEMIFINAL</div>' + nodeHtml(g ? g.teams : [], g, true) + '</div>';
+    }).join('');
+    var cparts = champ ? champ.teams : [winnerOf({ g: semis[0] }), winnerOf({ g: semis[1] })];
+    var c = '<div class="ff-box"><div class="ff-l">NATIONAL CHAMPIONSHIP</div>' + nodeHtml(cparts, champ, true) + '</div>';
+    return {
+      section: 1, seconds: SEC.bracket || SEC.standings || 15,
+      html: '<div class="screen bk"><div class="bk-top"><h1>FINAL FOUR</h1><div class="bk-sub">MARCH MADNESS</div></div><div class="ff-body"><div class="ff-col">' + s +
+        '</div><div class="ff-col">' + c + '</div></div><div class="bk-foot">' + ticker() + dots(1) + '</div></div>'
+    };
+  }
+
+  function bracketScreens(games) {
+    if (!games || !games.length) return [];
+    var regions = {}, finals = [];
+    games.forEach(function (g) {
+      if (g.r >= 5) finals.push(g); else (regions[g.reg] = regions[g.reg] || []).push(g);
+    });
+    var names = Object.keys(regions).sort(function (a, b) {
+      var x = REGION_ORDER.indexOf(a), y = REGION_ORDER.indexOf(b);
+      return (x === -1 ? 99 : x) - (y === -1 ? 99 : y);
+    });
+    var out = [];
+    names.forEach(function (nm) { var sc = regionScreen(nm, regions[nm]); if (sc) out.push(sc); });
+    var ff = finalFourScreen(finals);
+    if (ff) out.push(ff);
+    return out;
+  }
+
   function buildScreens() {
     var order = S.order || ['taps'];
     return loadNews().then(function (news) {
@@ -437,17 +606,21 @@
         if (id === 'welcome') return Promise.resolve([welcomeScreen()]);
         if (id === 'events') return loadEvents().then(eventScreens);
         if (id === 'news') return Promise.resolve(newsScreens(news));
+        if (id === 'bracket') {
+          if (!inSeason('bracket')) return Promise.resolve([]);
+          return loadBracket().then(bracketScreens);
+        }
         if (LEAGUES[id]) {
           if (!inSeason(id)) return Promise.resolve([]);
-          if (id === 'cfb') {
-            return Promise.all([loadRankings(), loadStandings('cfb')]).then(function (r2) {
-              return top25Screen(r2[0]).concat(cfbConfScreens(r2[1]));
+          if (id === 'cfb' || id === 'cbb') {
+            return Promise.all([loadRankings(id), loadStandings(id)]).then(function (r2) {
+              return top25Screen(r2[0], id).concat(cfbConfScreens(r2[1], id));
             });
           }
           return loadStandings(id).then(function (d) { return standingsScreens(id, d); });
         }
         return Promise.resolve([]);
-      })).then(function (lists) {
+      }).map(function (p) { return Promise.resolve(p).catch(function () { return []; }); })).then(function (lists) {
         return [].concat.apply([], lists);
       });
     }).catch(function () { return [tapScreen()]; });
@@ -514,5 +687,5 @@
   loop();
 
   // exposed for testing in a browser
-  window.BAR_TV = { normalizeStandings: normalizeStandings, buildScreens: buildScreens };
+  window.BAR_TV = { normalizeStandings: normalizeStandings, buildScreens: buildScreens, bracketScreens: bracketScreens, loadBracket: loadBracket };
 })();

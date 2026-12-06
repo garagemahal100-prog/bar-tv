@@ -22,8 +22,9 @@ window.BAR_SETTINGS = {
   workerUrl: "",
 
   // The order screens appear in. Delete a word to hide that screen.
-  // Choices: welcome, taps, nfl, nba, nhl, mlb, cfb, events, news
-  order: ["welcome", "taps", "nfl", "nba", "nhl", "mlb", "cfb", "events", "news"],
+  // Choices: welcome, taps, nfl, nba, nhl, mlb, cfb, cbb, bracket, events, news
+  // (bracket is the March Madness bracket. It only appears in March and April, once the tournament field is set.)
+  order: ["welcome", "taps", "nfl", "nba", "nhl", "mlb", "cfb", "cbb", "bracket", "events", "news"],
 
   // How many seconds each kind of screen stays up
   seconds: { welcome: 12, taps: 30, standings: 15, events: 20, news: 20 },
@@ -35,7 +36,9 @@ window.BAR_SETTINGS = {
     nba: [10, 11, 12, 1, 2, 3, 4, 5, 6],
     nhl: [10, 11, 12, 1, 2, 3, 4, 5, 6],
     mlb: [3, 4, 5, 6, 7, 8, 9, 10],
-    cfb: [8, 9, 10, 11, 12, 1]
+    cfb: [8, 9, 10, 11, 12, 1],
+    cbb: [11, 12, 1, 2, 3, 4],
+    bracket: [3, 4]
   },
 
   // Change to true to show every league all year round
