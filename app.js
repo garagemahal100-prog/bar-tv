@@ -196,7 +196,39 @@
     }));
   }
 
+  /* SeatGeek local events (free key in settings.js: seatgeekId). Concerts, comedy, theater; sports are skipped because the bar already shows those. */
+  function sgEvents() {
+    if (!S.seatgeekId) return Promise.resolve([]);
+    return cached('sgevents', 30, function () {
+      var now = new Date(), end = new Date(now.getTime() + 28 * 86400000);
+      function ymd(d) { return d.toISOString().slice(0, 10); }
+      var url = 'https://api.seatgeek.com/2/events?client_id=' + encodeURIComponent(S.seatgeekId) +
+        '&lat=' + (S.eventLat || 35.79) + '&lon=' + (S.eventLon || -78.78) + '&range=' + (S.eventMiles || 30) + 'mi' +
+        '&datetime_utc.gte=' + ymd(now) + '&datetime_utc.lte=' + ymd(end) + '&sort=score.desc&per_page=40';
+      return getJSON(url).then(function (j) {
+        var seen = {}, out = [];
+        (j.events || []).forEach(function (e) {
+          var tx = (e.taxonomies || []).map(function (t) { return t.name; }).join(' ') + ' ' + (e.type || '');
+          var title = String(e.short_title || e.title || '');
+          if (!title || !e.datetime_local || seen[title] || /sports|nhl|nfl|nba|mlb|ncaa|minor|soccer|parking/i.test(tx)) return;
+          seen[title] = 1;
+          out.push({ date: e.datetime_local.slice(0, 10), time: e.time_tbd ? '' : e.datetime_local.slice(11, 16), title: title, place: e.venue && e.venue.name ? e.venue.name : '', source: 'sg' });
+        });
+        out = out.slice(0, 16);
+        return out;
+      });
+    }).then(function (d) { return d || []; });
+  }
+
   function loadEvents() {
+    return Promise.all([loadWorkerEvents(), sgEvents().catch(function () { return []; })]).then(function (r) {
+      var all = (r[0] || []).concat(r[1] || []);
+      all.sort(function (a, b) { return (a.date + (a.time || '')) < (b.date + (b.time || '')) ? -1 : 1; });
+      return all;
+    });
+  }
+
+  function loadWorkerEvents() {
     if (!S.workerUrl) return Promise.resolve([]);
     return cached('events', 5, function () {
       return getJSON(S.workerUrl.replace(/\/$/, '') + '/events').then(function (j) { return j.events || []; });

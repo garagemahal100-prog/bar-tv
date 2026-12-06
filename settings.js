@@ -63,6 +63,9 @@ window.BAR_SETTINGS = {
   // How many upcoming-event screens to show (4 events per screen)
   eventScreens: 2,
 
+  // Free local events from SeatGeek (concerts, comedy, theater near Cary). Get a free Client ID at seatgeek.com/account/develop and paste it between the quotes.
+  seatgeekId: "",
+
   // Time zone and the hour (0-23) when the page refreshes itself each night
   timezone: "America/New_York",
   reloadHour: 4
