@@ -65,3 +65,9 @@ button.pen{border:0}
 .tv-a.no{background:#7a1f2a;border-color:#ff4d5a;color:#fff}
 .tv-bar{height:8px;background:#16213a;border-radius:6px;overflow:hidden;margin:0 0 6px}
 .tv-bar i{display:block;height:100%;width:100%;background:#8fbce6;transition:width .25s linear}
+
+.rl-fs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 8px}
+.rl-f{border:2px solid #26324d;background:#121a2e;color:#cfd8ee;border-radius:999px;padding:7px 12px;font:700 15px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.rl-f.on{background:#ffb81c;border-color:#ffb81c;color:#111}
+.rl-nm{text-align:center;font:700 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8fa0c0;margin-top:6px}
+.rl-pen.x{background:#26324d}

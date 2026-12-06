@@ -205,30 +205,50 @@
       'Miami hasn’t won a title since 2001. FSU hung 41 on them in 2013.'
     ]
   };
-  var lastJab = '';
+  var lastJab = '', rlFilter = 'ours';
+  var RL_F = [['ours', 'Our Teams'], ['cfb', 'College Football'], ['nfl', 'NFL'], ['mlb', 'MLB'], ['all', 'All']];
+  function rlPool(f) {
+    var pool = [], R = window.ROAST || [];
+    function own(k, full) { pool.push({ k: k, cls: k, ab: TEAMS[k].n, full: full, jabs: JABS[k] }); }
+    if (f === 'ours' || f === 'all') TKEYS.forEach(function (k) { own(k, TEAMS[k].n); });
+    if (f === 'cfb') own('noles', 'Florida State');
+    if (f === 'nfl') own('bucs', 'Tampa Bay Buccaneers');
+    if (f === 'mlb') own('rays', 'Tampa Bay Rays');
+    R.forEach(function (r) { if (f === 'all' || r[3] === f) pool.push({ k: r[0], cls: '', ab: r[1], full: r[2], bg: r[4], fg: r[5], jabs: r[6] }); });
+    return pool;
+  }
   function roulette() {
-    view(backBar('TRASH TALK ROULETTE') +
-      '<div class="gm-box"><div class="rl-pen q" id="rl-p">?</div><div class="rl-txt" id="rl-t">Hit the button. Somebody’s getting it.</div></div>' +
+    var fb = ''; RL_F.forEach(function (f) { fb += '<button class="rl-f' + (f[0] === rlFilter ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + '</button>'; });
+    view(backBar('TRASH TALK ROULETTE') + '<div class="rl-fs">' + fb + '</div>' +
+      '<div class="gm-box"><div class="rl-pen q" id="rl-p">?</div><div class="rl-nm" id="rl-n">&nbsp;</div><div class="rl-txt" id="rl-t">Pick a league, hit the button. Somebody’s getting it.</div></div>' +
       '<button class="gm-btn" id="rl-go">Spin</button><button class="gm-btn alt" id="rl-sh" style="display:none">Share this jab</button>');
     wireBack();
     var spinning = false, share = $('#rl-sh');
-    function setCard(k, txt, sp) {
-      var p = $('#rl-p'); p.className = 'rl-pen ' + k; p.textContent = TEAMS[k].n;
-      var t = $('#rl-t'); t.textContent = txt; t.className = 'rl-txt' + (sp ? ' spin' : '');
+    [].forEach.call(document.querySelectorAll('.rl-f'), function (b) {
+      b.addEventListener('click', function () {
+        if (spinning) return; rlFilter = b.getAttribute('data-f');
+        [].forEach.call(document.querySelectorAll('.rl-f'), function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+    function setCard(t, txt, sp) {
+      var p = $('#rl-p'); p.className = 'rl-pen ' + (t.cls || 'x'); p.textContent = t.ab;
+      p.style.background = t.bg || ''; p.style.color = t.fg || '';
+      p.style.fontSize = t.ab.length > 3 ? (t.ab.length > 4 ? '20px' : '24px') : '';
+      $('#rl-n').textContent = t.full;
+      var x = $('#rl-t'); x.textContent = txt; x.className = 'rl-txt' + (sp ? ' spin' : '');
     }
     $('#rl-go').addEventListener('click', function () {
       if (spinning) return; spinning = true; share.style.display = 'none';
-      var n = 0, total = 14, k = TKEYS[rnd(5)], jab = '';
+      var pool = rlPool(rlFilter), n = 0, total = 14;
       (function tick() {
-        k = TKEYS[rnd(5)];
-        var arr = JABS[k], j = arr[rnd(arr.length)];
+        var t = pool[rnd(pool.length)], arr = t.jabs, j = arr[rnd(arr.length)];
         if (n >= total) {
-          for (var tries = 0; tries < 6 && j === lastJab; tries++) j = arr[rnd(arr.length)];
-          lastJab = j; setCard(k, j, false); spinning = false;
-          if (navigator.share) { share.style.display = 'block'; share.onclick = function () { navigator.share({ text: TEAMS[k].n + ': ' + j + ' garagemahalbeers.com/m.html' }).catch(function () { /* cancelled */ }); }; }
+          for (var tries = 0; tries < 8 && j === lastJab; tries++) { t = pool[rnd(pool.length)]; arr = t.jabs; j = arr[rnd(arr.length)]; }
+          lastJab = j; setCard(t, j, false); spinning = false;
+          if (navigator.share) { share.style.display = 'block'; share.onclick = function () { navigator.share({ text: t.full + ': ' + j + ' garagemahalbeers.com/m.html' }).catch(function () { /* cancelled */ }); }; }
           return;
         }
-        setCard(k, j, true); n++;
+        setCard(t, j, true); n++;
         later(tick, 60 + n * 14);
       })();
     });
