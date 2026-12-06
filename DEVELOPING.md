@@ -89,6 +89,8 @@ Sports data comes from ESPN's **unofficial** public JSON (no key). It can change
 
 **Change a color or look:** each screen has its own block in `styles.css`. Standings themes are CSS variables on `.st[data-theme=...]` (`--bg`, `--fill`, `--text`, ...). Fonts load in `index.html`.
 
+**Color rules (house rule):** never pair orange with blue, and never pair orange with green; those are the Florida and Miami color schemes and the bar avoids them. Orange is fine on brown, garnet, black or white. Current themes: NFL red and navy, NBA orange on brown, NHL ice blue and red, MLB green with cream and red, college football garnet and orange, college basketball and the March Madness bracket purple and silver, events neon pink and cyan, news amber on black, welcome screen the four team colors (Hurricanes, Buccaneers, Rays, Seminoles). Check any new league or screen against this before shipping.
+
 **Add a league:**
 1. Add it to `LEAGUES` in `app.js` (label and ESPN path) and its months to `seasons` in `settings.js`.
 2. Add its id to `order`.
@@ -130,6 +132,3 @@ Sports data comes from ESPN's **unofficial** public JSON (no key). It can change
 - Keep API keys in Cloudflare secrets. Restrict the Google key to the Calendar API.
 - Turn on two-step login for the GitHub, Cloudflare and Google accounts; they are what controls the site.
 - Do not add other collaborators to the repo unless needed.
-- Commits are public. GitHub's "Keep my email addresses private" setting is on, so new commits use a GitHub no-reply address. Commits made before it was switched on (December 6, 2026) still show the account email. Keep the setting on, and if you ever commit from the command line, set your git email to the no-reply address shown in GitHub Settings, Emails.
-- When the events helper (Cloudflare Worker) is built: allow `GET` only, return just the event fields listed above, never echo keys or raw upstream responses, and cache results so the public address cannot be used to burn through API quotas.
-- Never paste keys, passwords or one-time codes into the repo, issues, commit messages or chat tools.
