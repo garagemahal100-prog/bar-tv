@@ -48,7 +48,7 @@
 
   function teamNews(t) {
     return K().cached('tnews:' + t.p + t.id, 10, function () {
-      return K().getJSON(api(t.p + '/news?team=' + t.id + '&limit=50')).then(function (j) {
+      return K().getJSON(api(t.p + '/news?team=' + t.id + '&limit=25')).then(function (j) {
         var seen = {}, out = [];
         (j.articles || []).forEach(function (a) {
           var tags = (a.categories || []).filter(function (c) { return c.type === 'team'; }).map(function (c) { return String(c.teamId); });
