@@ -603,6 +603,7 @@
         r++;
       }
       HEADLINES = HEADLINES.concat(extra);
+      for (var si = HEADLINES.length - 1; si > 0; si--) { var sj = Math.floor(Math.random() * (si + 1)), st = HEADLINES[si]; HEADLINES[si] = HEADLINES[sj]; HEADLINES[sj] = st; }
       return Promise.all(order.map(function (id) {
         if (window.BAR_EXTRA && window.BAR_EXTRA.has(id)) return window.BAR_EXTRA.build(id);
         if (id === 'taps') return Promise.resolve([tapScreen()]);
