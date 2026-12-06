@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1220">
+<title>Garage Mahal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Barlow+Condensed:wght@500;600;700&family=Big+Shoulders+Display:wght@800;900&family=Bungee&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="m.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <small>WELCOME TO THE</small>
+    <h1 id="barname">GARAGE MAHAL</h1>
+    <div class="stripe"><i></i><i></i><i></i><i></i><i></i></div>
+    <nav class="pens" aria-label="Team pages">
+      <a class="pen canes" href="m-team.html?t=canes">CANES</a>
+      <a class="pen bolts" href="m-team.html?t=bolts">BOLTS</a>
+      <a class="pen bucs" href="m-team.html?t=bucs">BUCS</a>
+      <a class="pen rays" href="m-team.html?t=rays">RAYS</a>
+      <a class="pen noles" href="m-team.html?t=noles">NOLES</a>
+    </nav>
+    <div class="hint">TAP A PENNANT FOR THE TRASH TALK</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" id="t-tonight" role="tab" aria-selected="true">Tonight</button>
+    <button class="tab" id="t-events" role="tab" aria-selected="false">Events</button>
+    <button class="tab" id="t-sports" role="tab" aria-selected="false">Sports</button>
+  </div>
+
+  <main>
+    <section class="panel" id="p-tonight" aria-labelledby="t-tonight"></section>
+    <section class="panel" id="p-events" aria-labelledby="t-events" hidden></section>
+    <section class="panel" id="p-sports" aria-labelledby="t-sports" hidden></section>
+  </main>
+  <div class="foot">GARAGEMAHALBEERS.COM</div>
+</div>
+<script src="settings.js"></script>
+<script src="m.js"></script>
+</body>
+</html>
