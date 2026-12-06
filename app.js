@@ -438,7 +438,7 @@
       }).join('');
       out.push({
         section: 2, seconds: SEC.events || 20,
-        html: '<div class="screen ev"><div class="ev-top"><h1>COMING UP</h1><div class="ev-bn">' + esc(S.barName || '') +
+        html: '<div class="screen ev"><div class="ev-top"><h1 style="font-size:90px;white-space:nowrap">WHAT\'S HAPPENING NEARBY</h1><div class="ev-bn">' + esc(S.barName || '') +
           '</div></div><div class="ev-list">' + cards + '</div><div class="ev-foot">' + ticker() + dots(2) + '</div></div>'
       });
     }
