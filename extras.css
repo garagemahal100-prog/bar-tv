@@ -143,3 +143,26 @@ b.rk{font:700 .6em 'Barlow Condensed',sans-serif;color:#7fdcff;margin-right:8px;
 .po-q img{width:340px;height:340px;display:block;margin:0 auto 10px}
 .po-q div{font:700 46px 'Barlow Condensed',sans-serif;letter-spacing:.08em}
 .po-q small{font:600 24px 'Barlow Condensed',sans-serif;color:#456}
+
+/* derby de mayo party */
+.x.dm{--bg:#0f2b1e;--tx:#f7efd9;--hi:#e6c15a;--fill:#b0122a;--on:#fff;background:radial-gradient(ellipse at 32% 42%,#1e4d35 0%,#0f2b1e 52%,#07140e 100%);font-family:'Cinzel',serif}
+.dm-flags{flex:none;display:block}
+.dm-main{flex:1;min-height:0;display:flex;align-items:center}
+.dm-l{flex:none;width:1150px;box-sizing:border-box;padding-left:96px;display:flex;flex-direction:column;gap:12px}
+.dm-k{display:flex;align-items:center;gap:22px;font-weight:700;font-size:46px;letter-spacing:.24em;color:#e6c15a}
+.dm-t1{margin:0;font:900 190px/.9 'Playfair Display',serif;letter-spacing:.02em;color:#e8c25a;text-shadow:0 6px 0 #8a5f1c,0 14px 30px rgba(0,0,0,.45)}
+.dm-t2{font:italic 900 150px/.95 'Playfair Display',serif;color:#e8344e;text-shadow:0 5px 0 #6e0c1c,0 14px 30px rgba(0,0,0,.45)}
+.dm-s{max-width:960px;font-weight:600;font-size:34px;line-height:1.3;letter-spacing:.12em}
+.dm-d{display:flex;align-items:stretch;width:max-content;margin-top:8px;border:4px solid #e6c15a;border-radius:18px;background:rgba(6,18,12,.6)}
+.dm-d>div{padding:14px 44px;display:flex;flex-direction:column;justify-content:center}
+.dm-d>i{display:block;width:4px;background:#e6c15a}
+.dm-d span{font-weight:700;font-size:28px;letter-spacing:.3em;color:#e6c15a}
+.dm-d b{font:900 104px/.95 'Big Shoulders Display',sans-serif}
+.dm-p{display:flex;align-items:center;gap:16px;margin-top:6px;font-weight:700;font-size:44px;letter-spacing:.16em}
+.dm-r{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;position:relative}
+.dm-med{position:relative;width:540px;height:540px;box-sizing:border-box;border-radius:50%;border:16px solid #e6c15a;box-shadow:0 0 0 6px #0f2b1e,0 0 0 14px #c4122f,0 26px 60px rgba(0,0,0,.55);background:radial-gradient(circle,#1a4430 0%,#0c241a 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.dm-med span{font-weight:700;font-size:34px;letter-spacing:.26em;color:#e6c15a}
+.dm-med b{font:900 250px/.9 'Big Shoulders Display',sans-serif;color:#f7efd9}
+.dm-med em{font-style:normal;font-weight:700;font-size:38px;letter-spacing:.14em;color:#e6c15a}
+.dm-roses{position:absolute;left:-90px;bottom:-30px}
+.dm-stripe{flex:none;height:36px;background:repeating-linear-gradient(90deg,#c4122f 0,#c4122f 70px,#e6c15a 70px,#e6c15a 90px,#1f9d9a 90px,#1f9d9a 160px,#e86a92 160px,#e86a92 180px,#f7efd9 180px,#f7efd9 200px)}

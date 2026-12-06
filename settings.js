@@ -29,10 +29,10 @@ window.BAR_SETTINGS = {
   // playoffs = playoff picture. more = other leagues (soccer, UFC, F1, golf...). countdowns = days until big games and events.
   // trivia = a new question every 30 minutes. forecast = 5-day forecast for Cary.
   // (bracket is the March Madness bracket. It only appears in March and April, once the tournament field is set.)
-  order: ["welcome", "taps", "ourteams", "scoreboard", "ontv", "odds", "poll", "nfl", "nba", "nhl", "mlb", "playoffs", "cfb", "cbb", "bracket", "more", "taps", "countdowns", "trivia", "forecast", "events", "news"],
+  order: ["welcome", "derby", "taps", "ourteams", "scoreboard", "ontv", "odds", "poll", "nfl", "nba", "nhl", "mlb", "playoffs", "cfb", "cbb", "bracket", "more", "taps", "countdowns", "trivia", "forecast", "events", "news"],
 
   // How many seconds each kind of screen stays up
-  seconds: { welcome: 10, taps: 25, standings: 15, events: 20, news: 20, ourteams: 17, scoreboard: 20, ontv: 20, odds: 20, poll: 20, playoffs: 18, more: 17, countdowns: 16, trivia: 22, forecast: 20 },
+  seconds: { welcome: 10, taps: 25, standings: 15, events: 20, news: 20, ourteams: 17, scoreboard: 20, ontv: 20, odds: 20, poll: 20, playoffs: 18, more: 17, countdowns: 16, trivia: 22, forecast: 20, derby: 22 },
 
   // Months each league shows (1 = January ... 12 = December).
   // Outside these months the league's screens are skipped.
@@ -45,6 +45,10 @@ window.BAR_SETTINGS = {
     cbb: [11, 12, 1, 2, 3, 4],
     bracket: [3, 4]
   },
+
+  // Derby de Mayo party screen. It shows itself for the 30 days before the Kentucky Derby (dates are listed in extras.js, add each new year there).
+  // first = year of the first party (sets "5th annual"), time and place appear on the slide. Keep the street address off this public site.
+  derby: { first: 2023, time: "3:30 PM", place: "CARY, NC" },
 
   // Change to true to show every league all year round
   showAlways: false,

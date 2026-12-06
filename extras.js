@@ -518,7 +518,47 @@
     });
   }
 
-  var BUILD = { ourteams: ourTeams, ontv: ontv, odds: odds, poll: poll, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
+  /* ---- Derby de Mayo party: shows from 30 days before the Kentucky Derby until the day of it ---- */
+  // The Derby's real, announced dates [month, day]. Add each year's date once Churchill Downs confirms it.
+  // A year that is not listed here simply shows no party screen.
+  var DERBY = { 2027: [5, 1], 2028: [5, 6] };
+  var DM_FLAGS = (function () {
+    var cols = ['#c4122f', '#e6c15a', '#1f9d9a', '#e86a92'], o = '<path d="M0 12Q960 30 1920 12" fill="none" stroke="#e6c15a" stroke-width="4"/>', i, h = ' fill="#fff" fill-opacity=".38"/>';
+    for (i = 0; i < 12; i++) {
+      o += '<g transform="translate(' + (15 + i * 158) + ',0)"><path d="M0 20H140V104l-17.5 16-17.5-16-17.5 16-17.5-16-17.5 16-17.5-16-17.5 16-17.5-16Z" fill="' + cols[i % 4] + '"/>' +
+        '<circle cx="70" cy="48" r="13"' + h + '<path d="M70 68l11 11-11 11-11-11Z"' + h + '<circle cx="28" cy="40" r="5"' + h + '<circle cx="112" cy="40" r="5"' + h +
+        '<circle cx="28" cy="86" r="5"' + h + '<circle cx="112" cy="86" r="5"' + h + '</g>';
+    }
+    return o;
+  })();
+  var DM_ROSE = '<g><circle r="62" fill="#9e0f26"/><circle r="50" cx="-3" fill="#c4122f"/><circle r="38" cx="2" cy="-2" fill="#a50f27"/><circle r="27" cx="-2" cy="2" fill="#d62644"/><circle r="15" fill="#8f0c20"/>' +
+    '<path d="M-40 -8a42 42 0 0 1 40-34M12 38a30 30 0 0 1-34-10M-14-14a18 18 0 0 1 28 4" fill="none" stroke="#f27b8e" stroke-width="4" stroke-linecap="round"/></g>';
+  var DM_LEAF = '<ellipse rx="70" ry="24" fill="#2f7a4f"/><path d="M-60 0H60" stroke="#1d5638" stroke-width="3"/>';
+  var DM_ROSES = '<svg class="dm-roses" width="400" height="300" viewBox="-200 -150 400 300"><g transform="translate(-60 40) rotate(-35)">' + DM_LEAF + '</g><g transform="translate(70 60) rotate(30)">' + DM_LEAF +
+    '</g><g transform="translate(10 -10) rotate(-80)">' + DM_LEAF + '</g><g transform="translate(-70 10) scale(.95)">' + DM_ROSE + '</g><g transform="translate(60 30) scale(.8)">' + DM_ROSE +
+    '</g><g transform="translate(-5 -55) scale(.7)">' + DM_ROSE + '</g></svg>';
+  function ordinal(n) { var s = ['TH', 'ST', 'ND', 'RD'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function derby() {
+    var D = S.derby || {}, y = +parts(Date.now()).year, dd = DERBY[y];
+    if (!dd) return [];
+    var days = dayNum(y, dd[0], dd[1]) - todayNum();
+    if (days < 0 || days > (D.daysBefore || 30)) return [];
+    var WD = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    var wd = WD[new Date(Date.UTC(y, dd[0] - 1, dd[1])).getUTCDay()], tm = D.time || '3:30 PM', pl = D.place || 'CARY, NC';
+    var big = days > 0 ? String(days) : 'TODAY', sz = days > 0 ? (big.length > 2 ? 190 : 250) : 130;
+    var unit = days > 1 ? 'DAYS TO GO' : days === 1 ? 'DAY TO GO' : 'SEE YOU THERE';
+    return [{
+      section: 2, seconds: secs('derby', 22),
+      html: '<div class="screen x dm"><svg class="dm-flags" width="1920" height="130" viewBox="0 0 1920 130">' + DM_FLAGS + '</svg><div class="dm-main"><div class="dm-l">' +
+        '<div class="dm-k"><svg width="56" height="60" viewBox="0 0 80 84"><path d="M14 8V44a26 26 0 0 0 52 0V8" fill="none" stroke="#e6c15a" stroke-width="11" stroke-linecap="round"/><circle cx="14" cy="26" r="3" fill="#0f2b1e"/><circle cx="66" cy="26" r="3" fill="#0f2b1e"/></svg>THE ' + ordinal(y - ((D.first || 2023) - 1)) + ' ANNUAL</div>' +
+        '<h1 class="dm-t1">DERBY</h1><div class="dm-t2">De Mayo</div><div class="dm-s">JOIN US FOR A KENTUCKY DERBY &amp; CINCO DE MAYO CELEBRATION</div>' +
+        '<div class="dm-d"><div><span>' + wd + '</span><b>' + MON[dd[0] - 1] + ' ' + dd[1] + '</b></div><i></i><div><span>STARTS AT</span><b>' + esc(tm.toUpperCase()) + '</b></div></div>' +
+        '<div class="dm-p"><svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 3C9 3 3 9 3 17c0 11 14 24 14 24s14-13 14-24C31 9 25 3 17 3Z" fill="none" stroke="#e6c15a" stroke-width="4"/><circle cx="17" cy="17" r="5" fill="#e6c15a"/></svg>' + esc(pl) + '</div></div>' +
+        '<div class="dm-r"><div class="dm-med"><span>COUNTDOWN</span><b style="font-size:' + sz + 'px">' + big + '</b><em>' + unit + '</em></div>' + DM_ROSES + '</div></div><div class="dm-stripe"></div>' + foot(2) + '</div>'
+    }];
+  }
+
+  var BUILD = { derby: derby, ourteams: ourTeams, ontv: ontv, odds: odds, poll: poll, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
   window.BAR_EXTRA = {
     has: function (id) { return !!BUILD[id]; },
     build: function (id) { return safe(BUILD[id](), []); },
