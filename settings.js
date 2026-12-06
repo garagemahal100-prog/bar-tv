@@ -6,13 +6,13 @@
 window.BAR_SETTINGS = {
 
   // Shown on the tap list and a few other screens
-  barName: "[BAR NAME]",
+  barName: "Garage Mahal",
 
   // The three beers on tap. Edit the name and the style line under it.
   taps: [
-    { name: "Beer name one",   style: "Style · 5.0% ABV" },
-    { name: "Beer name two",   style: "Style · 5.0% ABV" },
-    { name: "Beer name three", style: "Style · 5.0% ABV" }
+    { name: "R&D Brewing Seven Saturdays IPA", style: "IPA · 6.2% ABV · 60 IBU" },
+    { name: "Devil's Backbone Vienna Lager", style: "Vienna Lager · 5.2% ABV · 18 IBU" },
+    { name: "Sweetwater 420 Extra Pale Ale", style: "Extra Pale Ale · 5.7% ABV · 39 IBU" }
   ],
 
   // Web address of your data helper (added during setup, leave as is)
