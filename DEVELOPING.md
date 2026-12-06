@@ -130,3 +130,6 @@ Sports data comes from ESPN's **unofficial** public JSON (no key). It can change
 - Keep API keys in Cloudflare secrets. Restrict the Google key to the Calendar API.
 - Turn on two-step login for the GitHub, Cloudflare and Google accounts; they are what controls the site.
 - Do not add other collaborators to the repo unless needed.
+- Commits are public. GitHub's "Keep my email addresses private" setting is on, so new commits use a GitHub no-reply address. Commits made before it was switched on (December 6, 2026) still show the account email. Keep the setting on, and if you ever commit from the command line, set your git email to the no-reply address shown in GitHub Settings, Emails.
+- When the events helper (Cloudflare Worker) is built: allow `GET` only, return just the event fields listed above, never echo keys or raw upstream responses, and cache results so the public address cannot be used to burn through API quotas.
+- Never paste keys, passwords or one-time codes into the repo, issues, commit messages or chat tools.
