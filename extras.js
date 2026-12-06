@@ -119,6 +119,26 @@
   ];
   var NAT = /^(ESPN|ESPN2|ESPNU|ESPNEWS|ABC|CBS|CBSSN|NBC|FOX|FS1|FS2|TNT|TBS|truTV|Peacock|Prime Video|Netflix|Apple TV\+?|NFL Network|NBA TV|NHL Network|MLB Network|ACC Network|SECN|SEC Network|Big Ten Network|BTN|USA|Universo|Telemundo|CW)$/i;
 
+  function num(s) { var m = /[+-]?\d+(\.\d+)?/.exec(String(s == null ? '' : s)); return m ? parseFloat(m[0]) : NaN; }
+  // Works out how the line moved since it opened. Positive = favorite got stronger / total went up.
+  function oddsMove(o, od) {
+    var det = String(o.details || ''), ab = det.split(' ')[0], ml = /\s[+-]\d{3,}$/.test(det);
+    var sd = ml ? o.moneyline : o.pointSpread, key = ml ? 'odds' : 'line';
+    if (ab && det !== 'EVEN' && sd && sd.home && sd.away && sd.home.close && sd.away.close) {
+      var ch = num(sd.home.close[key]), ca = num(sd.away.close[key]);
+      if (isFinite(ch) && isFinite(ca)) {
+        var fv = ch < ca ? sd.home : sd.away;
+        if (fv.open && fv.open[key] != null) {
+          var oo = num(fv.open[key]), oc = num(fv.close[key]);
+          od.op = ab + ' ' + fv.open[key];
+          if (isFinite(oo) && isFinite(oc) && oo < 0 && oc < 0) od.mv = Math.round((Math.abs(oc) - Math.abs(oo)) * 10) / 10;
+        }
+      }
+    }
+    var to = o.total && o.total.over && o.total.over.open ? num(o.total.over.open.line) : NaN, tc = Number(o.overUnder);
+    if (isFinite(to) && isFinite(tc)) od.tm = Math.round((tc - to) * 10) / 10;
+  }
+  function arrow(v) { if (typeof v !== 'number' || !v) return ''; return ' <b class="' + (v > 0 ? 'up' : 'dn') + '">' + (v > 0 ? '▲' : '▼') + Math.abs(v) + '</b>'; }
   function parseEvent(b, ev) {
     var c = (ev.competitions || [])[0]; if (!c) return null;
     var st = (ev.status && ev.status.type) || {}, h = null, a = null;
@@ -134,6 +154,7 @@
     var g = { l: b.l, t: Date.parse(ev.date), st: st.state || 'pre', d: st.shortDetail || st.detail || '', a: side(a), h: side(h), nets: nets, odd: null };
     g.nat = nets.some(function (n) { return NAT.test(n); });
     if (o && (o.details || o.overUnder)) g.odd = { d: o.details || '', ou: o.overUnder || '' };
+    if (g.odd) { try { oddsMove(o, g.odd); } catch (e) {} }
     g.ours = g.a.ours || g.h.ours;
     if (b.col && !(g.ours || g.a.rk || g.h.rk || g.nat)) return null;
     return g;
@@ -221,10 +242,10 @@
     return pages.map(function (pg, pi) {
       var rows = pg.map(function (g) {
         return '<div class="od-r' + (g.ours ? ' me' : '') + '"><div class="od-t">' + clock(g.t) + '</div><div class="od-l">' + g.l + '</div><div class="od-m">' +
-          (g.ours ? '<span class="star">★</span>' : '') + team(g.a) + ' <i>@</i> ' + team(g.h) + '</div><div class="od-f">' + esc(g.odd.d || '') +
-          '</div><div class="od-u">' + (g.odd.ou ? 'O/U ' + esc(g.odd.ou) : '') + '</div></div>';
+          (g.ours ? '<span class="star">★</span>' : '') + team(g.a) + ' <i>@</i> ' + team(g.h) + '</div><div class="od-f">' + esc(g.odd.d || '') + arrow(g.odd.mv) +
+          '</div><div class="od-o">' + esc(g.odd.op || '') + '</div><div class="od-u">' + (g.odd.ou ? 'O/U ' + esc(g.odd.ou) : '') + arrow(g.odd.tm) + '</div></div>';
       }).join('');
-      var head = '<div class="od-r od-h"><div>START</div><div>LG</div><div>MATCHUP</div><div>FAVORITE</div><div>TOTAL</div></div>';
+      var head = '<div class="od-r od-h"><div>START</div><div>LG</div><div>MATCHUP</div><div>FAVORITE</div><div>OPENED</div><div>TOTAL</div></div>';
       var sub = pages.length > 1 ? 'PAGE ' + (pi + 1) + ' OF ' + pages.length : 'TODAY’S LINES';
       return {
         section: 2, seconds: secs('odds', 20),
