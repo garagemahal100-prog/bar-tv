@@ -1,5 +1,5 @@
 /* Garage Mahal MOBILE: team pages (m-team.html?t=canes|bolts|bucs|rays|noles).
-   The "why they're the best" lines are fan trash talk. Facts were checked against news sources in Dec 2026.
+   The "why they're better than your team" lines are fan trash talk. Facts were checked against news sources in Dec 2026.
    To change a line, edit the text between the quote marks. Live record / next game / headlines load automatically. */
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
   var TEAMS = {
     canes: {
       name: 'CANES', full: 'Carolina Hurricanes', league: 'NHL', f: '#cc0000', t: '#ffffff', a: '#ff5a5a',
-      title: 'WHY THE <span>CANES</span> ARE THE BEST TEAM TO ROOT FOR', re: /hurricanes|carolina|canes/i,
+      title: 'WHY THE <span>CANES</span> ARE BETTER THAN YOUR TEAM', re: /hurricanes|carolina|canes/i,
       src: [{ p: 'hockey/nhl', id: '7', label: 'NHL' }],
       boasts: [
         ['2', 'STANLEY CUPS', '2006 and 2026. The latest came with a Game 6 shutout in Las Vegas, and Rod Brind’Amour got his name on the Cup as a captain and again as a coach. Everybody else is just practicing.'],
@@ -21,7 +21,7 @@
     },
     bolts: {
       name: 'BOLTS', full: 'Tampa Bay Lightning', league: 'NHL', f: '#00205b', t: '#ffffff', a: '#4f8cff',
-      title: 'WHY THE <span>BOLTS</span> ARE THE BEST TEAM TO ROOT FOR', re: /lightning|tampa bay/i,
+      title: 'WHY THE <span>BOLTS</span> ARE BETTER THAN YOUR TEAM', re: /lightning|tampa bay/i,
       src: [{ p: 'hockey/nhl', id: '20', label: 'NHL' }],
       boasts: [
         ['3', 'STANLEY CUPS', '2004, 2020 and 2021. Three trophies in the case, and the case is in Tampa.'],
@@ -34,7 +34,7 @@
     },
     bucs: {
       name: 'BUCS', full: 'Tampa Bay Buccaneers', league: 'NFL', f: '#5b6770', t: '#ffffff', a: '#ff4a4a',
-      title: 'WHY THE <span>BUCS</span> ARE THE BEST TEAM TO ROOT FOR', re: /buccaneers|bucs|tampa bay/i,
+      title: 'WHY THE <span>BUCS</span> ARE BETTER THAN YOUR TEAM', re: /buccaneers|bucs|tampa bay/i,
       src: [{ p: 'football/nfl', id: '27', label: 'NFL' }],
       boasts: [
         ['2', 'SUPER BOWLS', 'Super Bowl XXXVII (48-21 over the Raiders) and Super Bowl LV (31-9 over the Chiefs).'],
@@ -49,7 +49,7 @@
     },
     rays: {
       name: 'RAYS', full: 'Tampa Bay Rays', league: 'MLB', f: '#092c5c', t: '#8fbce6', a: '#8fbce6',
-      title: 'WHY THE <span>RAYS</span> ARE THE BEST TEAM TO ROOT FOR', re: /rays|tampa bay/i,
+      title: 'WHY THE <span>RAYS</span> ARE BETTER THAN YOUR TEAM', re: /rays|tampa bay/i,
       src: [{ p: 'baseball/mlb', id: '30', label: 'MLB' }],
       boasts: [
         ['98-64', 'AL EAST CHAMPS 2026', 'First place in the division for 128 days. The Yankees, Red Sox, Blue Jays and Orioles all got a long look at the back of the bus.'],
@@ -61,7 +61,7 @@
     },
     noles: {
       name: 'NOLES', full: 'Florida State Seminoles', league: 'ACC', f: '#782f40', t: '#f3e9d2', a: '#ceb888',
-      title: 'WHY <span>FSU</span> IS THE BEST TEAM TO ROOT FOR', re: /florida state|fsu|seminoles|noles/i, fsu: true,
+      title: 'WHY <span>FSU</span> IS BETTER THAN YOUR TEAM', re: /florida state|fsu|seminoles|noles/i, fsu: true,
       src: [{ p: 'football/college-football', id: '52', label: 'FOOTBALL' }, { p: 'basketball/mens-college-basketball', id: '52', label: 'BASKETBALL' }],
       boasts: [
         ['3', 'NATIONAL TITLES', '1993, 1999 and 2013. North Carolina, Duke and NC State have zero football national championships combined.'],
