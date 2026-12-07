@@ -166,3 +166,16 @@ b.rk{font:700 .6em 'Barlow Condensed',sans-serif;color:#7fdcff;margin-right:8px;
 .dm-med em{font-style:normal;font-weight:700;font-size:38px;letter-spacing:.14em;color:#e6c15a}
 .dm-roses{position:absolute;left:-90px;bottom:-30px}
 .dm-stripe{flex:none;height:36px;background:repeating-linear-gradient(90deg,#c4122f 0,#c4122f 70px,#e6c15a 70px,#e6c15a 90px,#1f9d9a 90px,#1f9d9a 160px,#e86a92 160px,#e86a92 180px,#f7efd9 180px,#f7efd9 200px)}
+
+.x.ck{--bg:#071a24;--tx:#fff;--hi:#5fd3ff;--fill:#0e4a63;--on:#fff}
+.ck-w{display:grid;grid-template-columns:1fr 420px;gap:50px;height:100%;align-items:center}
+.ck-h{font:700 34px 'Barlow Condensed',sans-serif;letter-spacing:.16em;color:#7fc4de;text-align:center;margin-bottom:14px}
+.ck-r{display:flex;align-items:center;gap:20px;padding:6px 26px;margin-bottom:8px;background:rgba(255,255,255,.06);border-radius:12px;font:700 46px 'Barlow Condensed',sans-serif;color:#fff}
+.ck-r.top{background:rgba(95,211,255,.16);border:2px solid rgba(95,211,255,.45)}
+.ck-k{width:50px;color:#7fc4de}.ck-n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ck-r em{font-style:normal;color:#9be1ff}
+.ck-none{font:700 54px 'Barlow Condensed',sans-serif;text-align:center;color:#7fc4de;padding:70px 0}
+.ck-t{text-align:center;font:600 28px 'Barlow Condensed',sans-serif;letter-spacing:.14em;color:#7fa6b8;margin-top:14px}
+.ck-q{background:#fff;border-radius:18px;padding:22px;text-align:center;color:#071a24}
+.ck-svg{width:340px;height:340px;margin:0 auto 10px}.ck-svg svg{width:100%;height:100%;display:block}
+.ck-q div{font:700 40px 'Barlow Condensed',sans-serif;letter-spacing:.08em}
+.ck-q small{font:600 24px 'Barlow Condensed',sans-serif;color:#456}

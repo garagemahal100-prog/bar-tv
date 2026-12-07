@@ -429,6 +429,30 @@
     });
   }
 
+  /* ---- check-in QR (rotates every 30 minutes) and attendee leaderboard (needs S.pollUrl and worker /checkin) ---- */
+  function checkin() {
+    var base = (S.pollUrl || '').replace(/\/$/, '');
+    if (!base || !window.qrcode) return Promise.resolve([]);
+    return Promise.all([
+      fetch(base + '/checkin/code', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }),
+      fetch(base + '/checkin/board', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    ]).then(function (res) {
+      var c = res[0], b = res[1], total = secs('checkin', 22);
+      var q = window.qrcode(0, 'M'); q.addData('https://garagemahalbeers.com/checkin.html?c=' + c.code); q.make();
+      var svg = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+      var rows = (b.top || []).slice(0, 8).map(function (p, i) {
+        return '<div class="ck-r' + (i < 3 ? ' top' : '') + '"><span class="ck-k">' + (i + 1) + '</span><span class="ck-n">' + esc(p.n) + '</span><em>' + p.c + '</em></div>';
+      }).join('') || '<div class="ck-none">Be the first on the board!</div>';
+      var side = '<div class="ck-q"><div class="ck-svg">' + svg + '</div><div>SCAN TO CHECK IN</div><small>New code every 30 minutes</small></div>';
+      var main = '<div class="ck-h">MOST VISITS</div>' + rows + '<div class="ck-t">' + (b.tonight || 0) + (b.tonight === 1 ? ' PERSON' : ' PEOPLE') + ' CHECKED IN TONIGHT</div>';
+      return [{
+        section: 2, seconds: total,
+        fresh: function () { return checkin().then(function (r2) { return r2[0] ? r2[0].html : null; }); },
+        html: shell('ck', 'CHECK IN', 'SCAN WITH YOUR PHONE', '<div class="ck-w"><div class="ck-main">' + main + '</div>' + side + '</div>', 2)
+      }];
+    });
+  }
+
   /* ---- trivia of the day ---- */
   function trivia() {
     var bank = window.BAR_TRIVIA || [];
@@ -559,7 +583,7 @@
     }];
   }
 
-  var BUILD = { derby: derby, ourteams: ourTeams, ontv: ontv, odds: odds, poll: poll, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
+  var BUILD = { derby: derby, ourteams: ourTeams, ontv: ontv, odds: odds, poll: poll, checkin: checkin, scoreboard: scoreboard, playoffs: playoffs, more: moreLeagues, countdowns: countdowns, trivia: trivia, forecast: forecast };
   window.BAR_EXTRA = {
     has: function (id) { return !!BUILD[id]; },
     build: function (id) { return safe(BUILD[id](), []); },

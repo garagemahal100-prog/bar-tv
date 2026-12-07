@@ -723,12 +723,12 @@
   window.addEventListener('load', fit);
   setInterval(fit, 2000);
   fit();
+  window.BAR_CORE = { esc: esc, cached: cached, getJSON: getJSON, espnUrl: espnUrl, ticker: ticker, dots: dots, inSeason: inSeason, LEAGUES: LEAGUES };
   show(loadingScreen());
   nightlyReload();
   loop();
 
   // exposed for testing in a browser
-  window.BAR_CORE = { esc: esc, cached: cached, getJSON: getJSON, espnUrl: espnUrl, ticker: ticker, dots: dots, inSeason: inSeason, LEAGUES: LEAGUES };
   window.BAR_TV = { normalizeStandings: normalizeStandings, buildScreens: buildScreens, bracketScreens: bracketScreens, loadBracket: loadBracket };
 })();
 

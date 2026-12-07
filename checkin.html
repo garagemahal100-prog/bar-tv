@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Check in - Garage Mahal</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:#071a24;color:#fff;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 18px}
+  h1{margin:8px 0 2px;font-size:32px;text-align:center}
+  .sub{color:#7fc4de;font-size:15px;text-align:center;margin-bottom:22px}
+  .card{width:100%;max-width:420px;background:#0e2f3f;border:2px solid #1c5570;border-radius:16px;padding:22px 20px}
+  label{display:block;font-size:14px;letter-spacing:.1em;color:#7fc4de;margin-bottom:8px}
+  input{width:100%;font-size:26px;padding:14px;border-radius:12px;border:2px solid #1c5570;background:#071a24;color:#fff}
+  button{width:100%;margin-top:16px;font-size:24px;font-weight:700;padding:16px;border-radius:12px;border:0;background:#5fd3ff;color:#06222e}
+  button:disabled{opacity:.6}
+  .msg{min-height:24px;margin-top:14px;text-align:center;color:#ffb3b3;font-size:16px}
+  .big{font-size:64px;font-weight:800;text-align:center;color:#9be1ff;margin:6px 0}
+  .ok{text-align:center;font-size:22px;line-height:1.35}
+  .small{color:#6f8f9d;font-size:12px;text-align:center;margin-top:18px;max-width:420px}
+</style>
+</head>
+<body>
+<h1>Check in</h1>
+<div class="sub">Garage Mahal</div>
+<div class="card" id="card"></div>
+<div class="small">Just for fun. Only the name you type is saved, and it shows on the bar TV leaderboard.</div>
+<script src="settings.js"></script>
+<script>
+(function () {
+  var S = window.BAR_SETTINGS || {}, base = (S.pollUrl || '').replace(/\/$/, '');
+  var card = document.getElementById('card');
+  var code = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
+  var dev = '';
+  try { dev = localStorage.getItem('bardev'); } catch (e) {}
+  if (!dev) {
+    dev = 'd' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    try { localStorage.setItem('bardev', dev); } catch (e) {}
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ord(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  if (!base) { card.innerHTML = '<div class="ok">Check-in is not switched on yet.</div>'; return; }
+  if (!/^[0-9a-f]{12}$/.test(code)) { card.innerHTML = '<div class="ok">Scan the code on the bar TV to check in.</div>'; return; }
+  var saved = ''; try { saved = localStorage.getItem('barname') || ''; } catch (e) {}
+  card.innerHTML = '<label for="n">YOUR NAME OR NICKNAME</label><input id="n" maxlength="20" autocomplete="nickname" value="' + esc(saved) + '"><button id="go">CHECK IN</button><div class="msg" id="m"></div>';
+  var n = document.getElementById('n'), go = document.getElementById('go'), m = document.getElementById('m');
+  function send() {
+    var name = n.value.trim();
+    if (name.length < 2) { m.textContent = 'Please type a name (at least 2 letters).'; return; }
+    go.disabled = true; m.textContent = '';
+    fetch(base + '/checkin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, device: dev, code: code }) })
+      .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, b: b }; }); })
+      .then(function (x) {
+        if (!x.ok) { m.textContent = x.b.error || 'Could not check in.'; go.disabled = false; return; }
+        try { localStorage.setItem('barname', x.b.name); } catch (e) {}
+        card.innerHTML = '<div class="ok">' + (x.b.already ? 'You are already checked in tonight,' : 'You’re in,') + ' <b>' + esc(x.b.name) + '</b>!<div class="big">' + x.b.count + '</div>' +
+          (x.b.count === 1 ? 'visit so far' : 'visits') + (x.b.rank ? '<br>You are ' + ord(x.b.rank) + ' on the leaderboard.' : '') + '<br>Watch the TV.</div>';
+      }).catch(function () { m.textContent = 'Could not check in. Try again.'; go.disabled = false; });
+  }
+  go.onclick = send;
+  n.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
+})();
+</script>
+</body>
+</html>
