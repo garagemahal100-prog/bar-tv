@@ -1,4 +1,4 @@
-/* Garage Mahal MOBILE: Games tab. Five quick games. Best scores are saved on the phone only (no accounts, no server). */
+/* Garage Mahal MOBILE: Games tab. Six quick games. Best scores are saved on the phone only (Booty Hunt also posts to the bar leaderboard). */
 (function () {
   'use strict';
   var M = window.M, esc = M.esc;
@@ -38,6 +38,7 @@
     ['tp', 'TAP POUR', 'Hold to pour, let go at the line. Don’t spill. Five pints.', '#f4c15a', function () { return 'BEST ' + best('tp') + ' / 500'; }, tapPour],
     ['rl', 'TRASH TALK ROULETTE', 'Spin for a random team and a random jab. Pass the phone around.', '#ff4fa3', function () { return 'NO SCORE, JUST DAMAGE'; }, roulette],
     ['bg', 'BAR BINGO', 'A card of things that happen on game night. Tap them as they happen.', '#52e5ff', function () { return 'FIRST ROW WINS BRAGGING RIGHTS'; }, bingo],
+    ['bh', 'BOOTY HUNT', 'Dig for Bucs gold. Dodge the skulls. Post your score on the bar board.', '#d50a0a', function () { return 'BEST ' + best('bh') + ' / 1500'; }, bootyHunt],
     ['tv', 'SPORTS TRIVIA', 'Ten questions, fifteen seconds each. Faster answers score more.', '#8fe3a3', function () { return 'BEST ' + best('tv') + ' / 1500'; }, trivia]
   ];
   function menu() {
@@ -45,7 +46,7 @@
     LIST.forEach(function (g, i) {
       h += '<button class="gm-card" style="--gc:' + g[3] + '" data-i="' + i + '"><b>' + g[1] + '</b><span>' + g[2] + '</span><i>' + esc(g[4]()) + '</i></button>';
     });
-    h += '<div class="credit" style="margin-top:12px">BEST SCORES ARE SAVED ON THIS PHONE ONLY</div>';
+    h += '<div class="credit" style="margin-top:12px">BEST SCORES ARE SAVED ON THIS PHONE</div>';
     view(h);
     root.querySelectorAll('.gm-card').forEach(function (b) {
       b.addEventListener('click', function () { LIST[+b.getAttribute('data-i')][5](); focusGame(); });
@@ -338,6 +339,118 @@
       wireBack(); $('#tv-again').addEventListener('click', trivia);
     }
     ask();
+  }
+
+
+  /* ================= BOOTY HUNT ================= */
+  var BH_MAX = 1500;
+  function bhBase() { var S = window.BAR_SETTINGS || {}; return String(S.pollUrl || '').replace(/\/$/, ''); }
+  function bhDevice() {
+    try { var d = localStorage.getItem('barm:dev'); if (!/^[A-Za-z0-9_-]{8,64}$/.test(d || '')) { d = 'm' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); localStorage.setItem('barm:dev', d); } return d; } catch (e) { return 'm' + Math.random().toString(36).slice(2, 14); }
+  }
+  function bhName(v) { try { if (v === undefined) return localStorage.getItem('barm:name') || ''; localStorage.setItem('barm:name', v); } catch (e) { /* ignore */ } return v || ''; }
+  function bhBoard(cb) {
+    var base = bhBase(); if (!base) return cb(null);
+    var done = false; function fin(v) { if (!done) { done = true; cb(v); } }
+    var t = setTimeout(function () { fin(null); }, 6000);
+    fetch(base + '/dig/board', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { clearTimeout(t); fin(j && j.top ? j.top : null); }).catch(function () { clearTimeout(t); fin(null); });
+  }
+  function bhBoardHtml(top, me) {
+    if (!top) return '<div class="bh-lb"><div class="bh-lbh">BAR LEADERBOARD</div><div class="bh-none">Leaderboard is warming up. Your score still counts on your phone.</div></div>';
+    if (!top.length) return '<div class="bh-lb"><div class="bh-lbh">BAR LEADERBOARD</div><div class="bh-none">No scores yet. Be the first on the board.</div></div>';
+    var h = '<div class="bh-lb"><div class="bh-lbh">BAR LEADERBOARD</div>';
+    top.forEach(function (r, i) { h += '<div class="bh-r' + (me && r.n.toLowerCase() === me.toLowerCase() ? ' me' : '') + '"><b>' + (i + 1) + '</b><span>' + esc(r.n) + '</span><i>' + r.s + '</i></div>'; });
+    return h + '</div>';
+  }
+  function bootyHunt() {
+    view(backBar('BOOTY HUNT') +
+      '<div class="gm-box"><div class="bh-flag">BOOTY HUNT</div>' +
+      '<div class="bh-rules">25 squares. Gold coins and chests are worth more the longer you go without a skull. Three skulls and the hunt is over.</div>' +
+      '<button class="gm-btn" id="bh-go">Start digging</button></div><div id="bh-lb"></div>');
+    wireBack();
+    $('#bh-go').addEventListener('click', bhPlay);
+    bhBoard(function (top) { var el = $('#bh-lb'); if (el) el.innerHTML = bhBoardHtml(top, bhName()); });
+  }
+  function bhPlay() {
+    var cells = [], i;
+    for (i = 0; i < 14; i++) cells.push('c');
+    for (i = 0; i < 3; i++) cells.push('t');
+    for (i = 0; i < 8; i++) cells.push('s');
+    cells = shuffle(cells);
+    var lives = 3, score = 0, streak = 0, left = 17, over = false;
+    var h = backBar('BOOTY HUNT') + '<div class="gm-hud"><div><b id="bh-l">&#9829;&#9829;&#9829;</b><small>LIVES</small></div><div><b id="bh-x">x1</b><small>STREAK</small></div><div><b id="bh-s">0</b><small>GOLD</small></div></div><div class="bh-grid">';
+    for (i = 0; i < 25; i++) h += '<button class="bh-c" data-i="' + i + '" aria-label="Dig square ' + (i + 1) + '"></button>';
+    h += '</div><div class="gm-msg" id="bh-m">TAP A SQUARE TO DIG</div>';
+    view(h);
+    var btns = root.querySelectorAll('.bh-c');
+    function hud() {
+      var hearts = ''; for (var k = 0; k < 3; k++) hearts += k < lives ? '&#9829;' : '<u>&#9829;</u>';
+      $('#bh-l').innerHTML = hearts; $('#bh-x').textContent = 'x' + Math.min(streak + 1, 5); $('#bh-s').textContent = score;
+    }
+    function msg(t, cls) { var m = $('#bh-m'); if (m) { m.textContent = t; m.className = 'gm-msg ' + (cls || ''); } }
+    [].forEach.call(btns, function (b) {
+      b.addEventListener('click', function () {
+        if (over || b.disabled) return;
+        var k = +b.getAttribute('data-i'), v = cells[k]; b.disabled = true;
+        if (v === 's') {
+          lives--; streak = 0; b.className = 'bh-c skull'; b.innerHTML = '&#9760;'; msg('SKULL! ' + (lives ? lives + ' LEFT' : 'THAT’S IT'), 'gm-bad');
+          try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) { /* ignore */ }
+          if (lives <= 0) { over = true; reveal(); later(end, 1400); }
+        } else {
+          var mult = Math.min(streak + 1, 5), gain = (v === 't' ? 50 : 10) * mult; streak++; left--; score += gain;
+          b.className = 'bh-c ' + (v === 't' ? 'chest' : 'coin'); b.innerHTML = v === 't' ? '&#128176;' : '&#129689;';
+          msg((v === 't' ? 'TREASURE +' : 'GOLD +') + gain, 'gm-new');
+          if (left <= 0) { over = true; reveal(); later(end, 1200); }
+        }
+        hud();
+      });
+    });
+    function reveal() {
+      [].forEach.call(btns, function (b, k) {
+        if (b.disabled) return; b.disabled = true; b.className = 'bh-c dim ' + (cells[k] === 's' ? 'skull' : cells[k] === 't' ? 'chest' : 'coin');
+        b.innerHTML = cells[k] === 's' ? '&#9760;' : cells[k] === 't' ? '&#128176;' : '&#129689;';
+      });
+    }
+    function end() {
+      var isNew = setBest('bh', score);
+      var grade = score >= 800 ? 'PIRATE KING' : score >= 500 ? 'FIRST MATE' : score >= 250 ? 'DECKHAND' : score >= 100 ? 'LANDLUBBER' : 'WALKED THE PLANK';
+      view(backBar('BOOTY HUNT') + '<div class="gm-box"><div class="gm-msg">' + grade + '</div><div class="gm-big">' + score + '</div>' +
+        '<div class="gm-msg ' + (isNew ? 'gm-new' : '') + '">' + (isNew ? 'NEW PERSONAL BEST!' : 'BEST: ' + best('bh')) + '</div></div>' +
+        '<div class="bh-post" id="bh-post"></div><div id="bh-lb"></div>' +
+        '<div style="padding:0 14px"><button class="gm-btn" id="bh-again">Dig again</button></div>');
+      wireBack(); $('#bh-again').addEventListener('click', bhPlay);
+      if (score > 0) postForm(); else refresh('');
+    }
+    function refresh(me) { bhBoard(function (top) { var el = $('#bh-lb'); if (el) el.innerHTML = bhBoardHtml(top, me); }); }
+    function postForm() {
+      var box = $('#bh-post'), saved = bhName();
+      if (!bhBase()) { refresh(''); return; }
+      if (saved) { send(saved); return; }
+      box.innerHTML = '<input id="bh-n" maxlength="20" autocomplete="nickname" placeholder="Your name or nickname"><button class="gm-btn alt" id="bh-p">Post my score</button><div class="bh-err" id="bh-e"></div>';
+      refresh('');
+      $('#bh-p').addEventListener('click', function () { var v = ($('#bh-n').value || '').trim(); if (v.length < 2) { $('#bh-e').textContent = 'Type a name, at least 2 letters.'; return; } send(v); });
+    }
+    function send(name) {
+      var box = $('#bh-post'); box.innerHTML = '<div class="bh-note">POSTING TO THE BAR BOARD...</div>';
+      var done = false, t = setTimeout(function () { fail('Could not reach the board. Try again.'); }, 8000);
+      function fail(txt) { if (done) return; done = true; clearTimeout(t); retry(txt, name); }
+      fetch(bhBase() + '/dig', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name: name, device: bhDevice(), score: score }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (o) {
+          if (done) return; done = true; clearTimeout(t);
+          if (!o.ok) { retry(o.j && o.j.error || 'Could not post.', name); return; }
+          bhName(o.j.name);
+          box.innerHTML = '<div class="bh-note ok">' + (o.j.isBest ? 'POSTED' : 'YOUR BEST ON THE BOARD IS ' + o.j.best) + ' &middot; #' + o.j.rank + ' AS ' + esc(o.j.name).toUpperCase() + '</div>';
+          refresh(o.j.name);
+        }).catch(function () { fail('Could not reach the board. Try again.'); });
+    }
+    function retry(txt, name) {
+      var box = $('#bh-post'); if (!box) return;
+      box.innerHTML = '<input id="bh-n" maxlength="20" placeholder="Your name or nickname" value="' + esc(name) + '"><button class="gm-btn alt" id="bh-p">Post my score</button><div class="bh-err" id="bh-e">' + esc(txt) + '</div>';
+      refresh('');
+      $('#bh-p').addEventListener('click', function () { var v = ($('#bh-n').value || '').trim(); if (v.length < 2) { $('#bh-e').textContent = 'Type a name, at least 2 letters.'; return; } bhName(''); send(v); });
+    }
+    hud();
   }
 
   /* ================= hook into the page ================= */

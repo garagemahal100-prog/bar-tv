@@ -444,7 +444,7 @@
         return '<div class="ck-r' + (i < 3 ? ' top' : '') + '"><span class="ck-k">' + (i + 1) + '</span><span class="ck-n">' + esc(p.n) + '</span><em>' + p.c + '</em></div>';
       }).join('') || '<div class="ck-none">Be the first on the board!</div>';
       var side = '<div class="ck-q"><div class="ck-svg">' + svg + '</div><div>SCAN TO CHECK IN</div><small>New code every 30 minutes</small></div>';
-      var main = '<div class="ck-h">MOST VISITS</div>' + rows + '<div class="ck-t">' + (b.tonight || 0) + (b.tonight === 1 ? ' PERSON' : ' PEOPLE') + ' CHECKED IN TONIGHT</div>';
+      var main = '<div class="ck-h">MOST VISITS' + (b.year ? ' IN ' + b.year : '') + '</div>' + rows + '<div class="ck-t">' + (b.tonight || 0) + (b.tonight === 1 ? ' PERSON' : ' PEOPLE') + ' CHECKED IN TONIGHT</div>';
       return [{
         section: 2, seconds: total,
         fresh: function () { return checkin().then(function (r2) { return r2[0] ? r2[0].html : null; }); },

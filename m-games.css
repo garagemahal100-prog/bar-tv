@@ -71,3 +71,23 @@ button.pen{border:0}
 .rl-f.on{background:#ffb81c;border-color:#ffb81c;color:#111}
 .rl-nm{text-align:center;font:700 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8fa0c0;margin-top:6px}
 .rl-pen.x{background:#26324d}
+
+/* booty hunt */
+.bh-flag{font:900 40px/1 'Big Shoulders Display',sans-serif;letter-spacing:.04em;color:#fff;background:#d50a0a;border-bottom:6px solid #ff7900;padding:12px 8px 8px;margin:-2px -2px 10px;border-radius:8px 8px 0 0;text-align:center}
+.bh-rules{font:600 18px/1.25 'Barlow Condensed',sans-serif;color:#cfd8ee;text-align:center;margin:0 6px 12px}
+.bh-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+.bh-c{aspect-ratio:1;border:2px solid #5b6770;border-radius:10px;background:linear-gradient(#3a3f44,#2a2d31);font-size:30px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;color:#fff;transition:transform .12s}
+.bh-c:not(:disabled):active{transform:scale(.92)}
+.bh-c.coin{background:#ffb81c;border-color:#ffb81c}.bh-c.chest{background:#ff7900;border-color:#ff7900}.bh-c.skull{background:#d50a0a;border-color:#d50a0a}
+.bh-c.dim{opacity:.45}
+.gm-hud u{text-decoration:none;opacity:.25}
+.gm-bad{color:#ff4d5a}
+.bh-post{padding:0 14px;margin:8px 0}
+.bh-post input{width:100%;box-sizing:border-box;border:2px solid #5b6770;background:#0f1520;color:#fff;border-radius:10px;padding:12px;font:700 20px 'Barlow Condensed',sans-serif;margin-bottom:8px}
+.bh-err{color:#ff4d5a;font:700 16px 'Barlow Condensed',sans-serif;text-align:center;min-height:20px}
+.bh-note{text-align:center;font:700 16px 'Barlow Condensed',sans-serif;letter-spacing:.08em;color:#8fa0c0}.bh-note.ok{color:#ffb81c}
+.bh-lb{margin:10px 14px;border:2px solid #34302b;border-radius:12px;background:#0f1520;padding:8px 10px}
+.bh-lbh{font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.16em;color:#ff7900;margin-bottom:4px}
+.bh-r{display:grid;grid-template-columns:28px 1fr auto;gap:6px;align-items:center;padding:5px 0;border-top:1px solid #1d2638;font:700 20px 'Barlow Condensed',sans-serif;color:#e8eefb}
+.bh-r b{color:#8fa0c0}.bh-r i{font-style:normal;color:#ffb81c}.bh-r.me{color:#fff;background:rgba(213,10,10,.22);border-radius:6px}
+.bh-none{color:#8fa0c0;font:600 17px/1.25 'Barlow Condensed',sans-serif;padding:6px 0}

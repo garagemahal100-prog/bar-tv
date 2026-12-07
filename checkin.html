@@ -55,7 +55,7 @@
         if (!x.ok) { m.textContent = x.b.error || 'Could not check in.'; go.disabled = false; return; }
         try { localStorage.setItem('barname', x.b.name); } catch (e) {}
         card.innerHTML = '<div class="ok">' + (x.b.already ? 'You are already checked in tonight,' : 'You’re in,') + ' <b>' + esc(x.b.name) + '</b>!<div class="big">' + x.b.count + '</div>' +
-          (x.b.count === 1 ? 'visit so far' : 'visits') + (x.b.rank ? '<br>You are ' + ord(x.b.rank) + ' on the leaderboard.' : '') + '<br>Watch the TV.</div>';
+          (x.b.count === 1 ? 'visit' : 'visits') + (x.b.year ? ' in ' + x.b.year : ' so far') + (x.b.rank ? '<br>You are ' + ord(x.b.rank) + ' on the leaderboard.' : '') + '<br>Watch the TV.</div>';
       }).catch(function () { m.textContent = 'Could not check in. Try again.'; go.disabled = false; });
   }
   go.onclick = send;
