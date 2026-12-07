@@ -50,7 +50,7 @@
   <div class="msg" id="lm"></div>
 </div>
 <div id="app" class="hide">
-  <div class="tabs"><button data-t="todo" class="on">To do</button><button data-t="rem">Reminders</button><button data-t="tv">TV</button></div>
+  <div class="tabs"><button data-t="todo" class="on">To do</button><button data-t="rem">Reminders</button><button data-t="tv">TV</button><button data-t="bar">Bar</button></div>
   <div class="msg" id="m"></div>
 
   <div id="p-todo">
@@ -74,6 +74,20 @@
     <div class="days hide" id="rdays"></div>
     <button class="go" id="radd">Add reminder</button>
     <div id="rlist"></div>
+  </div>
+
+  <div id="p-bar" class="hide">
+    <h2>Open or closed</h2>
+    <div class="hint">This controls the small badge in the corner of the main TV page. It does not show on the household pages or the phone site.</div>
+    <div class="row"><div class="t"><span id="ostat">Loading...</span><small id="owhy"></small></div></div>
+    <button class="go" id="oopen">Open now</button>
+    <button class="sub" id="oclosed" style="width:100%">Closed now</button>
+    <button class="sub" id="oauto" style="width:100%">Back to the schedule</button>
+    <h2>Schedule open days</h2>
+    <div class="hint">Days you don't list show as Closed. Pick a date and tap Add.</div>
+    <input id="odate" type="date">
+    <button class="go" id="oadd">Add open day</button>
+    <div id="olist"></div>
   </div>
 
   <div id="p-tv" class="hide">
@@ -125,7 +139,27 @@
   for (var i = 0; i < tabs.length; i++) tabs[i].onclick = function () {
     for (var k = 0; k < tabs.length; k++) { tabs[k].className = tabs[k] === this ? 'on' : ''; $('p-' + tabs[k].getAttribute('data-t')).className = tabs[k] === this ? '' : 'hide'; }
     say('');
+    if (this.getAttribute('data-t') === 'bar') barLoad();
   };
+
+  function barDay(d) { var p = d.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]); return DOW[dt.getDay()] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate() + (d === today() ? ' (today)' : ''); }
+  function barDraw(j) {
+    var st = $('ostat');
+    st.textContent = j.open === null ? 'Not set up yet (no badge on the TV)' : j.open ? 'OPEN tonight' : 'CLOSED today';
+    st.style.color = j.open === null ? '#cfd3df' : j.open ? '#6fe39a' : '#ff8a8a'; st.style.fontWeight = '700';
+    $('owhy').textContent = j.open === null ? 'Tap a button below to turn the badge on.' : j.why === 'manual' ? 'Set by hand for today only.' : j.why === 'schedule' ? 'Today is on your schedule.' : 'Today is not on your schedule.';
+    var h = '';
+    (j.dates || []).forEach(function (d) { h += '<div class="row"><div class="t">' + esc(barDay(d)) + '</div><button class="x" data-od="' + d + '" aria-label="Remove">&times;</button></div>'; });
+    $('olist').innerHTML = h || '<div class="hint">No open days scheduled.</div>';
+    var xs = $('olist').querySelectorAll('[data-od]');
+    for (var i = 0; i < xs.length; i++) xs[i].onclick = function () { barEdit({ op: 'del', date: this.getAttribute('data-od') }); };
+  }
+  function barLoad() { fetch(base + '/open', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(barDraw).catch(function () { say('Could not load the bar status.'); }); }
+  function barEdit(b) { say(''); call('/open/edit', b).then(barDraw).catch(function (e) { say(e.message); }); }
+  $('oopen').onclick = function () { barEdit({ op: 'today', state: 'open' }); };
+  $('oclosed').onclick = function () { barEdit({ op: 'today', state: 'closed' }); };
+  $('oauto').onclick = function () { barEdit({ op: 'today', state: 'auto' }); };
+  $('oadd').onclick = function () { var d = $('odate').value; if (!d) { say('Pick a date first.'); return; } barEdit({ op: 'add', date: d }); $('odate').value = ''; };
 
   function todos(l) {
     var h = '';
