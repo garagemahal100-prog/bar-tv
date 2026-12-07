@@ -91,3 +91,12 @@ button.pen{border:0}
 .bh-r{display:grid;grid-template-columns:28px 1fr auto;gap:6px;align-items:center;padding:5px 0;border-top:1px solid #1d2638;font:700 20px 'Barlow Condensed',sans-serif;color:#e8eefb}
 .bh-r b{color:#8fa0c0}.bh-r i{font-style:normal;color:#ffb81c}.bh-r.me{color:#fff;background:rgba(213,10,10,.22);border-radius:6px}
 .bh-none{color:#8fa0c0;font:600 17px/1.25 'Barlow Condensed',sans-serif;padding:6px 0}
+
+/* spear toss */
+.ss-area{background:linear-gradient(#1a0d14,#2a1019 60%,#0b2a2a);touch-action:none}
+.ss-water{position:absolute;left:0;right:0;bottom:0;height:34px;background:repeating-linear-gradient(90deg,rgba(143,227,163,.12) 0 18px,rgba(143,227,163,.04) 18px 36px);border-top:2px solid rgba(206,184,136,.35);pointer-events:none}
+.ss-hint{position:absolute;left:0;right:0;top:46%;text-align:center;font:700 18px/1.2 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:#ceb888;opacity:.85;pointer-events:none;padding:0 20px}
+.ss-t{position:absolute;pointer-events:none}.ss-t svg{display:block;width:100%;height:100%}
+.ss-sp{position:absolute;left:0;top:0;width:5px;height:54px;margin:-54px 0 0 -2px;background:linear-gradient(#ceb888 0 82%,#782f40 82%);border-radius:2px;transform-origin:50% 100%;pointer-events:none;box-shadow:0 0 6px rgba(206,184,136,.5)}
+.ss-sp:before{content:"";position:absolute;left:-4px;top:-9px;border:6.5px solid transparent;border-bottom:12px solid #ceb888;border-top:0}
+.ss-sp.stuck{opacity:.9;transition:opacity .5s}

@@ -1,4 +1,4 @@
-/* Garage Mahal MOBILE: Games tab. Six quick games. Best scores are saved on the phone only (Booty Hunt also posts to the bar leaderboard). */
+/* Garage Mahal MOBILE: Games tab. Seven quick games. Best scores are saved on the phone only (Booty Hunt also posts to the bar leaderboard). */
 (function () {
   'use strict';
   var M = window.M, esc = M.esc;
@@ -38,6 +38,7 @@
     ['tp', 'TAP POUR', 'Hold to pour, let go at the line. Don’t spill. Five pints.', '#f4c15a', function () { return 'BEST ' + best('tp') + ' / 500'; }, tapPour],
     ['rl', 'TRASH TALK ROULETTE', 'Spin for a random team and a random jab. Pass the phone around.', '#ff4fa3', function () { return 'NO SCORE, JUST DAMAGE'; }, roulette],
     ['bg', 'BAR BINGO', 'A card of things that happen on game night. Tap them as they happen.', '#52e5ff', function () { return 'FIRST ROW WINS BRAGGING RIGHTS'; }, bingo],
+    ['ss', 'SPEAR TOSS', 'Garnet and gold spears at orange gators and orange-and-green ibises. Lead your target.', '#782f40', function () { return 'BEST ' + best('ss'); }, spearToss],
     ['bh', 'BOOTY HUNT', 'Dig for Bucs gold. Dodge the skulls. Post your score on the bar board.', '#d50a0a', function () { return 'BEST ' + best('bh') + ' / 1500'; }, bootyHunt],
     ['tv', 'SPORTS TRIVIA', 'Ten questions, fifteen seconds each. Faster answers score more.', '#8fe3a3', function () { return 'BEST ' + best('tv') + ' / 1500'; }, trivia]
   ];
@@ -451,6 +452,99 @@
       $('#bh-p').addEventListener('click', function () { var v = ($('#bh-n').value || '').trim(); if (v.length < 2) { $('#bh-e').textContent = 'Type a name, at least 2 letters.'; return; } bhName(''); send(v); });
     }
     hud();
+  }
+
+
+  /* ================= SPEAR TOSS (FSU) ================= */
+  var SS_GATOR = '<svg viewBox="0 0 96 44" aria-hidden="true"><path d="M2 26c10-2 16-6 24-9 8-3 20-2 30 0 10 2 18 6 26 6 5 0 9 1 12 3-4 4-10 4-16 3-9-1-12 2-24 2-10 0-14-3-24-3-7 0-12 1-17 3 1-2 0-4-11-5z" fill="#fa4616"/><path d="M26 28c8 3 16 3 26 3 10 0 14-3 24-2-4 5-12 7-22 7-12 0-22-2-28-8z" fill="#0021a5"/><path d="M30 17l3-5 3 5M42 15l3-6 3 6M54 16l3-5 3 5" fill="#0021a5"/><path d="M38 38l-4 6h8zM68 38l-3 6h8z" fill="#0021a5"/><circle cx="78" cy="19" r="3" fill="#fff"/><circle cx="79" cy="19" r="1.4" fill="#111"/><path d="M84 25l3 3 3-3 3 3 3-3" fill="none" stroke="#fff" stroke-width="1.6"/></svg>';
+  var SS_IBIS = '<svg viewBox="0 0 74 54" aria-hidden="true"><ellipse cx="34" cy="30" rx="22" ry="13" fill="#f47321"/><path d="M16 28c8-12 24-14 36-4-8 4-20 8-36 4z" fill="#005030"/><path d="M12 30L2 38l12 0z" fill="#005030"/><path d="M50 24c4-8 6-13 12-14" fill="none" stroke="#f47321" stroke-width="6" stroke-linecap="round"/><circle cx="63" cy="10" r="5.5" fill="#f47321"/><circle cx="64.5" cy="9" r="1.6" fill="#fff"/><circle cx="65" cy="9" r=".8" fill="#111"/><path d="M67 11c4 1 5 5 3 10" fill="none" stroke="#005030" stroke-width="3" stroke-linecap="round"/><path d="M30 42l-2 10M40 42l2 10" stroke="#005030" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  function spearToss() {
+    var T = 30, score = 0, combo = 0, hits = 0, throws = 0, over = false, targets = [], spears = [];
+    view(backBar('SPEAR TOSS') +
+      '<div class="gm-hud"><div><b id="ss-s">0</b><small>SCORE</small></div><div><b id="ss-c">x1</b><small>COMBO</small></div><div><b id="ss-t">' + T + '</b><small>SECONDS</small></div></div>' +
+      '<div class="pt-area ss-area" id="ss-a"><div class="ss-hint" id="ss-h">TAP WHERE THE SPEAR SHOULD LAND. LEAD YOUR TARGET.</div><div class="ss-water"></div></div>');
+    wireBack(); focusGame();
+    var area = $('#ss-a'), t0 = performance.now(), last = t0, spawnAt = 0.2, raf = 0, FLY = 0.24;
+    cleanups.push(function () { over = true; cancelAnimationFrame(raf); });
+    function pop(x, y, txt, col) {
+      var d = document.createElement('div'); d.className = 'pt-pop'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = col; d.textContent = txt;
+      area.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 700);
+    }
+    function spawn(elapsed) {
+      var w = area.clientWidth || 340, ibis = Math.random() < 0.38, lane = rnd(4), dir = Math.random() < 0.5 ? 1 : -1;
+      var tw = ibis ? 60 : 84, th = ibis ? 44 : 40, sp = (ibis ? 120 : 70) + rnd(50) + elapsed * 2;
+      var el = document.createElement('div'); el.className = 'ss-t ' + (ibis ? 'ibis' : 'gator'); el.style.width = tw + 'px'; el.style.height = th + 'px';
+      el.innerHTML = ibis ? SS_IBIS : SS_GATOR;
+      if (dir < 0) el.firstChild.style.transform = 'scaleX(-1)';
+      var y = 24 + lane * 66 + rnd(14), x = dir > 0 ? -tw : w;
+      el.style.top = y + 'px'; el.style.left = x + 'px';
+      area.appendChild(el);
+      targets.push({ el: el, x: x, y: y, w: tw, h: th, v: dir * sp, pts: ibis ? 20 : 10, ibis: ibis });
+    }
+    area.addEventListener('pointerdown', function (e) {
+      if (over) return; e.preventDefault();
+      var h = $('#ss-h'); if (h && h.parentNode) h.parentNode.removeChild(h);
+      var r = area.getBoundingClientRect(), tx = e.clientX - r.left, ty = e.clientY - r.top, sx = r.width / 2, sy = r.height + 10;
+      var sp = document.createElement('div'); sp.className = 'ss-sp'; area.appendChild(sp);
+      var ang = Math.atan2(tx - sx, sy - ty) * 180 / Math.PI;
+      sp.style.transform = 'translate(' + sx + 'px,' + sy + 'px) rotate(' + ang + 'deg)';
+      spears.push({ el: sp, sx: sx, sy: sy, tx: tx, ty: ty, ang: ang, t: 0 });
+      throws++;
+    });
+    function land(s) {
+      var hit = null, k;
+      for (k = 0; k < targets.length; k++) {
+        var t = targets[k];
+        if (s.tx >= t.x - 10 && s.tx <= t.x + t.w + 10 && s.ty >= t.y - 10 && s.ty <= t.y + t.h + 10) { hit = t; break; }
+      }
+      if (hit) {
+        combo++; hits++;
+        var mult = Math.min(1 + Math.floor(combo / 3), 4), gain = hit.pts * mult; score += gain;
+        pop(s.tx - 10, s.ty - 24, '+' + gain, hit.ibis ? '#6fe39a' : '#ffb81c');
+        hit.dead = true; if (hit.el.parentNode) hit.el.parentNode.removeChild(hit.el);
+        $('#ss-s').textContent = score;
+      } else {
+        combo = 0;
+        pop(s.tx - 8, s.ty - 24, 'MISS', '#9aa8c6');
+      }
+      $('#ss-c').textContent = 'x' + Math.min(1 + Math.floor(combo / 3), 4);
+      s.el.className = 'ss-sp stuck';
+      s.el.style.transform = 'translate(' + s.tx + 'px,' + s.ty + 'px) rotate(' + s.ang + 'deg)';
+      setTimeout(function () { if (s.el.parentNode) s.el.parentNode.removeChild(s.el); }, 500);
+    }
+    function frame(now) {
+      if (over) return;
+      var dt = Math.min(0.05, (now - last) / 1000); last = now;
+      var elapsed = (now - t0) / 1000, left = Math.max(0, T - elapsed), w = area.clientWidth || 340;
+      $('#ss-t').textContent = Math.ceil(left);
+      if (elapsed >= spawnAt && targets.length < 10) { spawn(elapsed); spawnAt = elapsed + Math.max(0.45, 0.9 - elapsed * 0.012); }
+      targets = targets.filter(function (t) {
+        if (t.dead) return false;
+        t.x += t.v * dt; t.el.style.left = t.x + 'px';
+        if ((t.v > 0 && t.x > w + 4) || (t.v < 0 && t.x < -t.w - 4)) { if (t.el.parentNode) t.el.parentNode.removeChild(t.el); return false; }
+        return true;
+      });
+      spears = spears.filter(function (s) {
+        s.t += dt / FLY;
+        if (s.t >= 1) { land(s); return false; }
+        var x = s.sx + (s.tx - s.sx) * s.t, y = s.sy + (s.ty - s.sy) * s.t;
+        s.el.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + s.ang + 'deg)';
+        return true;
+      });
+      if (left <= 0) return end();
+      raf = requestAnimationFrame(frame);
+    }
+    function end() {
+      over = true;
+      var isNew = setBest('ss', score), acc = throws ? Math.round(hits / throws * 100) : 0;
+      var grade = score >= 400 ? 'WAR CHANT LEGEND' : score >= 250 ? 'DEADEYE' : score >= 120 ? 'STEADY ARM' : score >= 40 ? 'WARMING UP' : 'BACK TO THE PRACTICE FIELD';
+      view(backBar('SPEAR TOSS') + '<div class="gm-box"><div class="gm-msg">' + grade + '</div><div class="gm-big">' + score + '</div>' +
+        '<div class="gm-msg">' + hits + ' HITS &middot; ' + acc + '% ACCURACY</div>' +
+        '<div class="gm-msg ' + (isNew ? 'gm-new' : '') + '">' + (isNew ? 'NEW BEST!' : 'BEST: ' + best('ss')) + '</div></div>' +
+        '<button class="gm-btn" id="ss-again">Throw again</button>');
+      wireBack(); $('#ss-again').addEventListener('click', spearToss);
+    }
+    raf = requestAnimationFrame(frame);
   }
 
   /* ================= hook into the page ================= */
