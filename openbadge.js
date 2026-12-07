@@ -14,7 +14,7 @@
   var el = document.createElement('div'); el.id = 'open-badge'; el.setAttribute('aria-live', 'polite');
   document.body.appendChild(el);
   function draw(open) {
-    if (open === true) { el.className = 'o'; el.innerHTML = '<i></i>Open tonight'; }
+    if (open === true) { el.className = 'o'; el.innerHTML = '<i></i>Open today'; }
     else if (open === false) { el.className = 'c'; el.innerHTML = '<i></i>Closed today'; }
     else { el.className = ''; el.innerHTML = ''; }
   }

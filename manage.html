@@ -145,7 +145,7 @@
   function barDay(d) { var p = d.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]); return DOW[dt.getDay()] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate() + (d === today() ? ' (today)' : ''); }
   function barDraw(j) {
     var st = $('ostat');
-    st.textContent = j.open === null ? 'Not set up yet (no badge on the TV)' : j.open ? 'OPEN tonight' : 'CLOSED today';
+    st.textContent = j.open === null ? 'Not set up yet (no badge on the TV)' : j.open ? 'OPEN today' : 'CLOSED today';
     st.style.color = j.open === null ? '#cfd3df' : j.open ? '#6fe39a' : '#ff8a8a'; st.style.fontWeight = '700';
     $('owhy').textContent = j.open === null ? 'Tap a button below to turn the badge on.' : j.why === 'manual' ? 'Set by hand for today only.' : j.why === 'schedule' ? 'Today is on your schedule.' : 'Today is not on your schedule.';
     var h = '';
