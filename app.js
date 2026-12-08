@@ -436,9 +436,18 @@
     return h + ':' + m + ' ' + ap;
   }
 
+  function pickEvents(list, limit) {
+    list = list || [];
+    var t0;
+    try { t0 = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); } catch (e) { t0 = new Date().toISOString().slice(0, 10); }
+    var p = t0.split('-'), end = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + 45)).toISOString().slice(0, 10);
+    var pri = list.filter(function (e) { return e.source === 'bar' && e.date >= t0 && e.date <= end; }).slice(0, limit);
+    var rest = list.filter(function (e) { return pri.indexOf(e) < 0; }).slice(0, limit - pri.length);
+    return pri.concat(rest).sort(function (a, b) { return (a.date + (a.time || '00:00')).localeCompare(b.date + (b.time || '00:00')); });
+  }
   function eventScreens(events) {
     var per = 4, pages = Math.max(1, S.eventScreens || 2), out = [];
-    var list = (events || []).slice(0, per * pages);
+    var list = pickEvents(events, per * pages);
     if (!list.length) return [];
     for (var i = 0; i < list.length; i += per) {
       var cards = list.slice(i, i + per).map(function (ev) {
