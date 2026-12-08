@@ -1,4 +1,4 @@
-/* Garage Mahal MOBILE: Games tab. Seven quick games. Best scores are saved on the phone only (Booty Hunt also posts to the bar leaderboard). */
+/* Garage Mahal MOBILE: Games tab. Eight quick games. Best scores are saved on the phone only (Booty Hunt also posts to the bar leaderboard). */
 (function () {
   'use strict';
   var M = window.M, esc = M.esc;
@@ -40,7 +40,8 @@
     ['bg', 'BAR BINGO', 'A card of things that happen on game night. Tap them as they happen.', '#52e5ff', function () { return 'FIRST ROW WINS BRAGGING RIGHTS'; }, bingo],
     ['ss', 'SPEAR TOSS', 'Garnet and gold spears at orange gators and orange-and-green ibises. Lead your target.', '#782f40', function () { return 'BEST ' + best('ss'); }, spearToss],
     ['bh', 'BOOTY HUNT', 'Dig for Bucs gold. Dodge the skulls. Post your score on the bar board.', '#d50a0a', function () { return 'BEST ' + best('bh') + ' / 1500'; }, bootyHunt],
-    ['tv', 'SPORTS TRIVIA', 'Ten questions, fifteen seconds each. Faster answers score more.', '#8fe3a3', function () { return 'BEST ' + best('tv') + ' / 1500'; }, trivia]
+    ['tv', 'SPORTS TRIVIA', 'Ten questions, fifteen seconds each. Faster answers score more.', '#8fe3a3', function () { return 'BEST ' + best('tv') + ' / 1500'; }, trivia],
+    ['sz', 'STORM SURGE', 'Wind pushes the puck. Bolts freeze the goalie. Score on the power play.', '#4fa3ff', function () { return 'BEST ' + best('sz'); }, stormSurge]
   ];
   function menu() {
     var h = '<div class="gm-h">GAMES</div><div class="gm-sub">QUICK PLAYS WHILE YOU WAIT ON THE NEXT ROUND</div>';
@@ -543,6 +544,109 @@
         '<div class="gm-msg ' + (isNew ? 'gm-new' : '') + '">' + (isNew ? 'NEW BEST!' : 'BEST: ' + best('ss')) + '</div></div>' +
         '<button class="gm-btn" id="ss-again">Throw again</button>');
       wireBack(); $('#ss-again').addEventListener('click', spearToss);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  /* ================= STORM SURGE ================= */
+  var SZ_GK = '<svg viewBox="0 0 56 56"><circle cx="28" cy="12" r="9" fill="#e8eefb"/><rect x="21" y="9" width="14" height="7" rx="2" fill="#1c2540"/><rect x="14" y="21" width="28" height="22" rx="7" fill="#cfd8ea"/><rect x="16" y="42" width="9" height="14" rx="3" fill="#8aa0cc"/><rect x="31" y="42" width="9" height="14" rx="3" fill="#8aa0cc"/><rect x="5" y="26" width="9" height="16" rx="3" fill="#8aa0cc"/><rect x="42" y="26" width="9" height="16" rx="3" fill="#8aa0cc"/></svg>';
+  function stormSurge() {
+    var T = 30, score = 0, combo = 0, goals = 0, shots = 0, over = false, pucks = [];
+    view(backBar('STORM SURGE') +
+      '<div class="gm-hud"><div><b id="sz-s">0</b><small>SCORE</small></div><div><b id="sz-c">x1</b><small>COMBO</small></div><div><b id="sz-t">' + T + '</b><small>SECONDS</small></div></div>' +
+      '<div class="pt-area sz-area" id="sz-a"><div class="sz-swirl"></div><div class="sz-wind" id="sz-w"></div>' +
+      '<div class="sz-bolt" id="sz-b"></div><div class="sz-goal" id="sz-g"><div class="sz-gk" id="sz-k">' + SZ_GK + '</div></div>' +
+      '<div class="sz-ice"></div><div class="sz-flash" id="sz-f"></div>' +
+      '<div class="ss-hint sz-hint" id="sz-h">TAP WHERE YOU WANT TO SHOOT. THE WIND PUSHES THE PUCK. SHOOT WHEN A BOLT FREEZES THE GOALIE.</div></div>');
+    wireBack(); focusGame();
+    var area = $('#sz-a'), goal = $('#sz-g'), gk = $('#sz-k'), bolt = $('#sz-b'), flash = $('#sz-f'), wEl = $('#sz-w');
+    var w = area.clientWidth || 340, h = area.clientHeight || 430;
+    var gl = Math.round(w * 0.15), gwid = Math.round(w * 0.7), gw = Math.max(64, Math.round(w * 0.24)), goalBottom = 90;
+    goal.style.left = gl + 'px'; goal.style.width = gwid + 'px';
+    var gx = gwid / 2, gdir = 1, stunUntil = 0, warnAt = 4.5, strikeAt = 0, wind = 0, windAt = 5, last = performance.now(), t0 = last, coolUntil = 0, raf = 0, FLY = 0.3;
+    cleanups.push(function () { over = true; cancelAnimationFrame(raf); });
+    function pop(x, y, txt, col) {
+      var d = document.createElement('div'); d.className = 'pt-pop'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.color = col; d.textContent = txt;
+      area.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 700);
+    }
+    function windText() {
+      var a = Math.abs(wind), s = 'WIND ';
+      if (!a) return 'WIND CALM';
+      for (var i = 0; i < a; i++) s += String.fromCharCode(wind < 0 ? 8592 : 8594);
+      return s;
+    }
+    function setStatus(txt, col) { wEl.textContent = txt; wEl.style.color = col || ''; }
+    setStatus(windText());
+    area.addEventListener('pointerdown', function (e) {
+      if (over) return; e.preventDefault();
+      var now = performance.now();
+      if (now < coolUntil) return;
+      coolUntil = now + 650;
+      var hnt = $('#sz-h'); if (hnt && hnt.parentNode) hnt.parentNode.removeChild(hnt);
+      var r = area.getBoundingClientRect(), tx = e.clientX - r.left;
+      var el = document.createElement('div'); el.className = 'sz-p'; area.appendChild(el);
+      pucks.push({ el: el, sx: w / 2, sy: h - 30, lx: tx + wind * 24, ly: goalBottom, t: 0 });
+      shots++;
+    });
+    function land(p) {
+      var elapsed = (performance.now() - t0) / 1000, stunned = elapsed < stunUntil;
+      var gabs = gl + gx, wide = p.lx < gl + 4 || p.lx > gl + gwid - 4;
+      if (wide) { combo = 0; pop(p.lx - 22, goalBottom + 6, 'WIDE', '#9aa8c6'); }
+      else if (Math.abs(p.lx - gabs) <= gw / 2 + 5) { combo = 0; pop(p.lx - 24, goalBottom + 6, 'SAVED', '#ff8a8a'); }
+      else {
+        combo++; goals++;
+        var mult = Math.min(1 + Math.floor(combo / 3), 3), gain = 10 * mult * (stunned ? 2 : 1); score += gain;
+        pop(p.lx - 22, goalBottom + 6, '+' + gain, stunned ? '#8fd0ff' : '#ffd24a');
+        $('#sz-s').textContent = score;
+      }
+      $('#sz-c').textContent = 'x' + Math.min(1 + Math.floor(combo / 3), 3);
+      if (p.el.parentNode) p.el.parentNode.removeChild(p.el);
+    }
+    function frame(now) {
+      if (over) return;
+      var dt = Math.min(0.05, (now - last) / 1000); last = now;
+      var elapsed = (now - t0) / 1000, left = Math.max(0, T - elapsed), stunned = elapsed < stunUntil;
+      $('#sz-t').textContent = Math.ceil(left);
+      if (!stunned) {
+        var sp = 130 + elapsed * 5, lo = gw / 2, hi = gwid - gw / 2;
+        gx += gdir * sp * dt;
+        if (gx > hi) { gx = hi; gdir = -1; } else if (gx < lo) { gx = lo; gdir = 1; }
+      }
+      gk.style.left = gx + 'px';
+      gk.className = 'sz-gk' + (stunned ? ' stun' : '');
+      if (elapsed >= windAt) { wind = rnd(5) - 2; windAt = elapsed + 5 + rnd(3); if (!strikeAt && !stunned) setStatus(windText()); }
+      if (warnAt && elapsed >= warnAt && !strikeAt) {
+        strikeAt = elapsed + 0.8; setStatus('BOLT INCOMING', '#8fd0ff'); bolt.className = 'sz-bolt warn';
+      }
+      if (strikeAt) {
+        bolt.style.left = (gl + gx) + 'px';
+        if (elapsed >= strikeAt) {
+          stunUntil = elapsed + 1.6; strikeAt = 0; warnAt = elapsed + 5 + rnd(3);
+          bolt.className = 'sz-bolt hit'; flash.className = 'sz-flash on';
+          setTimeout(function () { bolt.className = 'sz-bolt'; flash.className = 'sz-flash'; }, 220);
+          setStatus('POWER PLAY x2', '#ffd24a');
+        }
+      } else if (!stunned && wEl.style.color) { setStatus(windText()); }
+      pucks = pucks.filter(function (p) {
+        p.t += dt / FLY;
+        if (p.t >= 1) { land(p); return false; }
+        var x = p.sx + (p.lx - p.sx) * p.t, y = p.sy + (p.ly - p.sy) * p.t;
+        p.el.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + (1 - 0.35 * p.t) + ')';
+        return true;
+      });
+      if (left <= 0 && !pucks.length) return end();
+      if (left <= 0 && elapsed > T + 0.6) return end();
+      raf = requestAnimationFrame(frame);
+    }
+    function end() {
+      over = true;
+      var isNew = setBest('sz', score), acc = shots ? Math.round(goals / shots * 100) : 0;
+      var grade = score >= 600 ? 'CATEGORY 5 SNIPER' : score >= 400 ? 'STORM SURGER' : score >= 200 ? 'RAIN DELAY' : score >= 70 ? 'PARTLY CLOUDY' : 'SHAKE OFF THE RUST';
+      view(backBar('STORM SURGE') + '<div class="gm-box"><div class="gm-msg">' + grade + '</div><div class="gm-big">' + score + '</div>' +
+        '<div class="gm-msg">' + goals + ' GOALS &middot; ' + acc + '% OF SHOTS</div>' +
+        '<div class="gm-msg ' + (isNew ? 'gm-new' : '') + '">' + (isNew ? 'NEW BEST!' : 'BEST: ' + best('sz')) + '</div></div>' +
+        '<button class="gm-btn" id="sz-again">Shoot again</button>');
+      wireBack(); $('#sz-again').addEventListener('click', stormSurge);
     }
     raf = requestAnimationFrame(frame);
   }
