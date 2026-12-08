@@ -210,7 +210,11 @@
   $('tsave').onclick = function () {
     var taps = [];
     for (var i = 1; i <= 3; i++) taps.push({ name: $('tn' + i).value, style: $('ts' + i).value, abv: $('ta' + i).value, ibu: $('ti' + i).value, status: document.querySelector('[data-tap="' + i + '"]').getAttribute('data-s') });
-    say(''); call('/taps/edit', { taps: taps }).then(function () { say('Saved. The TV and phone site update within a minute or two.'); }).catch(function (e) { say(e.message); });
+    var btn = $('tsave'); say(''); btn.disabled = true; btn.textContent = 'Saving...';
+    call('/taps/edit', { taps: taps }).then(function () {
+      btn.textContent = 'Saved ✓'; btn.style.background = '#2e9e5b'; say('Saved. The TV and phone site update within a minute or two.');
+      setTimeout(function () { btn.textContent = 'Save taps'; btn.style.background = ''; btn.disabled = false; }, 2500);
+    }).catch(function (e) { btn.textContent = 'Save taps'; btn.disabled = false; say(e.message); });
   };
   function eventsDraw(list) {
     var h = '';
@@ -228,7 +232,9 @@
     var t = $('etitle').value.trim(), d = $('edate').value;
     if (!t) { say('Type an event name first.'); return; }
     if (!d) { say('Pick a date first.'); return; }
+    var eb = $('eadd'); eb.disabled = true; eb.textContent = 'Adding...';
     eventEdit({ op: 'add', title: t, date: d, time: $('etime').value, place: $('eplace').value });
+    setTimeout(function () { eb.textContent = 'Add event'; eb.disabled = false; }, 1200);
     $('etitle').value = ''; $('etime').value = ''; $('eplace').value = '';
   };
 
