@@ -229,9 +229,10 @@
   }
 
   function loadWorkerEvents() {
-    if (!S.workerUrl) return Promise.resolve([]);
-    return cached('events', 5, function () {
-      return getJSON(S.workerUrl.replace(/\/$/, '') + '/events').then(function (j) { return j.events || []; });
+    var evBase = S.workerUrl || S.pollUrl;
+    if (!evBase) return Promise.resolve([]);
+    return cached('events', 2, function () {
+      return getJSON(evBase.replace(/\/$/, '') + '/events').then(function (j) { return j.events || []; });
     }).then(function (d) { return d || []; });
   }
 
@@ -284,12 +285,25 @@
     };
   }
 
+  var liveTaps = null;
+  function loadTaps() {
+    if (!S.pollUrl) return Promise.resolve(null);
+    return cached('taps', 1, function () {
+      return getJSON(S.pollUrl.replace(/\/$/, '') + '/taps').then(function (j) { return j.taps || null; });
+    }).then(function (d) { liveTaps = d && d.length ? d : null; return liveTaps; });
+  }
+  function tapLine(t) {
+    if (!('abv' in t)) return t.style || '';
+    return [t.style, (t.abv !== null && t.abv !== '' && t.abv !== undefined) ? t.abv + '% ABV' : '', (t.ibu !== null && t.ibu !== '' && t.ibu !== undefined) ? t.ibu + ' IBU' : ''].filter(Boolean).join(' · ');
+  }
   function tapScreen() {
-    var taps = (S.taps || []).slice(0, 4);
+    var taps = (liveTaps || S.taps || []).slice(0, 4);
     var rows = taps.map(function (t, i) {
       var name = t.name ? esc(t.name) : 'Pouring soon';
-      return '<div class="tp-row"><div class="tp-n">' + (i + 1) + '</div><div><div class="tp-b">' + name +
-        '</div><div class="tp-s">' + esc(t.style || '') + '</div></div></div>';
+      var kicked = t.name && t.status === 'kicked';
+      var badge = t.name && t.status ? ' <span class="tp-st ' + (kicked ? 'k' : 'f') + '">' + (kicked ? 'KICKED' : 'FLOWING') + '</span>' : '';
+      return '<div class="tp-row' + (kicked ? ' kicked' : '') + '"><div class="tp-n">' + (i + 1) + '</div><div><div class="tp-b">' + name +
+        '</div><div class="tp-s">' + esc(tapLine(t)) + badge + '</div></div></div>';
     }).join('');
     return {
       section: 0, seconds: SEC.taps || 30,
@@ -638,7 +652,7 @@
       for (var si = HEADLINES.length - 1; si > 0; si--) { var sj = Math.floor(Math.random() * (si + 1)), st = HEADLINES[si]; HEADLINES[si] = HEADLINES[sj]; HEADLINES[sj] = st; }
       return Promise.all(order.map(function (id) {
         if (window.BAR_EXTRA && window.BAR_EXTRA.has(id)) return window.BAR_EXTRA.build(id);
-        if (id === 'taps') return Promise.resolve([tapScreen()]);
+        if (id === 'taps') return loadTaps().then(function () { return [tapScreen()]; }, function () { return [tapScreen()]; });
         if (id === 'welcome') return Promise.resolve([welcomeScreen()]);
         if (id === 'events') return loadEvents().then(eventScreens);
         if (id === 'news') return Promise.resolve(newsScreens(news));

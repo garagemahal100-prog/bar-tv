@@ -179,3 +179,6 @@ b.rk{font:700 .6em 'Barlow Condensed',sans-serif;color:#7fdcff;margin-right:8px;
 .ck-svg{width:340px;height:340px;margin:0 auto 10px}.ck-svg svg{width:100%;height:100%;display:block}
 .ck-q div{font:700 40px 'Barlow Condensed',sans-serif;letter-spacing:.08em}
 .ck-q small{font:600 24px 'Barlow Condensed',sans-serif;color:#456}
+.tp-st{display:inline-block;margin-left:22px;padding:2px 22px 0;border:4px solid;border-radius:999px;font:700 40px/1.25 'Barlow Condensed',sans-serif;letter-spacing:.12em;vertical-align:middle}
+.tp-st.f{color:#8fe3a3;border-color:#8fe3a3}.tp-st.k{color:#ff7b7b;border-color:#ff7b7b}
+.tp-row.kicked .tp-n,.tp-row.kicked .tp-b{opacity:.4}.tp-row.kicked .tp-s{color:#9a968a}

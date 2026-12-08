@@ -82,9 +82,10 @@
     return h + ':' + m + ' ' + ap;
   }
   function workerEvents() {
-    if (!S.workerUrl) return Promise.resolve([]);
-    return M.cached('m-wevents', 5, function () {
-      return M.getJSON(S.workerUrl.replace(/\/$/, '') + '/events').then(function (j) { return j.events || []; });
+    var evBase = S.workerUrl || S.pollUrl;
+    if (!evBase) return Promise.resolve([]);
+    return M.cached('m-wevents', 2, function () {
+      return M.getJSON(evBase.replace(/\/$/, '') + '/events').then(function (j) { return j.events || []; });
     }).then(function (d) { return d || []; });
   }
   function sgEvents() {
@@ -315,11 +316,23 @@
   function spin() { return '<span class="spin" aria-label="Loading"></span>'; }
   var loaded = {}, sportsView = 'today', stdKey = '', confPick = '';
 
-  function tapsHtml() {
-    var taps = (S.taps || []).filter(function (t) { return t && t.name; }).slice(0, 6);
+  function liveTaps() {
+    if (!S.pollUrl) return Promise.resolve(null);
+    return M.cached('m-taps', 1, function () {
+      return M.getJSON(S.pollUrl.replace(/\/$/, '') + '/taps').then(function (j) { return j.taps || null; });
+    }).then(function (d) { return d && d.length ? d : null; }, function () { return null; });
+  }
+  function tapLine(t) {
+    if (!('abv' in t)) return t.style || '';
+    return [t.style, (t.abv !== null && t.abv !== '' && t.abv !== undefined) ? t.abv + '% ABV' : '', (t.ibu !== null && t.ibu !== '' && t.ibu !== undefined) ? t.ibu + ' IBU' : ''].filter(Boolean).join(' · ');
+  }
+  function tapsHtml(list) {
+    var taps = (list || S.taps || []).filter(function (t) { return t && t.name; }).slice(0, 6);
     if (!taps.length) return '<div class="chalk"><h2>On Tap</h2><div class="empty" style="color:#c9c6b4">Ask your bartender what’s pouring.</div></div>';
     return '<div class="chalk"><h2>On Tap</h2>' + taps.map(function (t, i) {
-      return '<div class="tap"><div class="n">' + (i + 1) + '</div><div><div class="b">' + esc(t.name) + '</div>' + (t.style ? '<div class="s">' + esc(t.style) + '</div>' : '') + '</div></div>';
+      var kicked = t.status === 'kicked', line = tapLine(t);
+      var tag = t.status ? '<span style="margin-left:8px;font-weight:700;letter-spacing:.08em;color:' + (kicked ? '#ff7b7b' : '#8fe3a3') + '">' + (kicked ? 'KICKED' : 'FLOWING') + '</span>' : '';
+      return '<div class="tap"' + (kicked ? ' style="opacity:.55"' : '') + '><div class="n">' + (i + 1) + '</div><div><div class="b">' + esc(t.name) + '</div>' + ((line || tag) ? '<div class="s">' + esc(line) + tag + '</div>' : '') + '</div></div>';
     }).join('') + '</div>';
   }
   function loadTonight() {
@@ -327,6 +340,7 @@
     el.innerHTML = tapsHtml() + '<div id="tn-ev"></div>';
     var box = $('tn-ev');
     box.innerHTML = spin();
+    liveTaps().then(function (lt) { if (lt) { var cs = el.querySelector('.chalk'); if (cs) cs.outerHTML = tapsHtml(lt); } });
     M.events().then(function (list) {
       var today = M.iso(Date.now());
       var tn = list.filter(function (e) { return e.date === today; });

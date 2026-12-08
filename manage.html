@@ -40,6 +40,12 @@
   .every select{flex:1}
   .cnt{color:#8b93a7;font-size:13px;text-align:right;margin:-4px 2px 10px}
   h2{font-size:17px;margin:18px 0 6px;color:#e9c46a}
+  .tcard{background:#1f2431;border-radius:10px;padding:12px;margin-bottom:10px}
+  .tcard b{display:block;color:#e9c46a;font-size:14px;letter-spacing:.08em;margin-bottom:6px}
+  .tcard input{margin-bottom:8px;background:#161a24}
+  .two{display:flex;gap:8px}.two label{flex:1;font-size:13px;color:#8b93a7}
+  .seg{display:flex;gap:8px}.seg button{flex:1;padding:11px 6px;border-radius:10px;border:2px solid #343c52;background:#161a24;color:#cfd3df;font-size:16px;font-weight:700}
+  .seg button.f.on{border-color:#6fe39a;color:#6fe39a}.seg button.k.on{border-color:#ff8a8a;color:#ff8a8a}
 </style>
 </head>
 <body>
@@ -88,6 +94,20 @@
     <input id="odate" type="date">
     <button class="go" id="oadd">Add open day</button>
     <div id="olist"></div>
+
+    <h2>Beers on tap</h2>
+    <div class="hint">Three taps. Style, ABV and IBU are optional. Tap Save taps when you're done, and the TV and phone site update within a minute or two.</div>
+    <div id="tapcards"></div>
+    <button class="go" id="tsave">Save taps</button>
+
+    <h2>Your events</h2>
+    <div class="hint">Add your own events. They show on the TV and the phone site with an "At the bar" tag, and drop off after the date.</div>
+    <input id="etitle" placeholder="Event name" maxlength="60">
+    <input id="edate" type="date">
+    <input id="etime" type="time">
+    <input id="eplace" placeholder="Place (optional)" maxlength="40">
+    <button class="go" id="eadd">Add event</button>
+    <div id="elist"></div>
   </div>
 
   <div id="p-tv" class="hide">
@@ -139,7 +159,7 @@
   for (var i = 0; i < tabs.length; i++) tabs[i].onclick = function () {
     for (var k = 0; k < tabs.length; k++) { tabs[k].className = tabs[k] === this ? 'on' : ''; $('p-' + tabs[k].getAttribute('data-t')).className = tabs[k] === this ? '' : 'hide'; }
     say('');
-    if (this.getAttribute('data-t') === 'bar') barLoad();
+    if (this.getAttribute('data-t') === 'bar') { barLoad(); tapsLoad(); eventsLoad(); }
   };
 
   function barDay(d) { var p = d.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]); return DOW[dt.getDay()] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate() + (d === today() ? ' (today)' : ''); }
@@ -160,6 +180,57 @@
   $('oclosed').onclick = function () { barEdit({ op: 'today', state: 'closed' }); };
   $('oauto').onclick = function () { barEdit({ op: 'today', state: 'auto' }); };
   $('oadd').onclick = function () { var d = $('odate').value; if (!d) { say('Pick a date first.'); return; } barEdit({ op: 'add', date: d }); $('odate').value = ''; };
+
+  function tapCards(taps) {
+    var h = '';
+    for (var i = 1; i <= 3; i++) {
+      var t = taps[i - 1] || {}, k = t.status === 'kicked';
+      h += '<div class="tcard"><b>TAP ' + i + '</b><input id="tn' + i + '" placeholder="Beer name" maxlength="40" value="' + esc(t.name || '') + '">' +
+        '<input id="ts' + i + '" placeholder="Style, like IPA (optional)" maxlength="30" value="' + esc(t.style || '') + '">' +
+        '<div class="two"><label>ABV %<input id="ta' + i + '" type="number" step="0.1" min="0" max="30" inputmode="decimal" value="' + (t.abv == null ? '' : esc(t.abv)) + '"></label>' +
+        '<label>IBU<input id="ti' + i + '" type="number" step="1" min="0" max="200" inputmode="numeric" value="' + (t.ibu == null ? '' : esc(t.ibu)) + '"></label></div>' +
+        '<div class="seg" data-tap="' + i + '" data-s="' + (k ? 'kicked' : 'flowing') + '"><button class="f' + (k ? '' : ' on') + '" data-v="flowing">Flowing</button><button class="k' + (k ? ' on' : '') + '" data-v="kicked">Kicked</button></div></div>';
+    }
+    $('tapcards').innerHTML = h;
+    var segs = $('tapcards').querySelectorAll('.seg');
+    for (var j = 0; j < segs.length; j++) (function (sg) {
+      var bs = sg.querySelectorAll('button');
+      for (var q = 0; q < bs.length; q++) bs[q].onclick = function () { sg.setAttribute('data-s', this.getAttribute('data-v')); for (var z = 0; z < bs.length; z++) bs[z].className = bs[z].className.replace(' on', '') + (bs[z] === this ? ' on' : ''); };
+    })(segs[j]);
+  }
+  function tapFromSettings(t) {
+    var st = String(t.style || ''), a = /([\d.]+)\s*%/.exec(st), b = /(\d+)\s*IBU/i.exec(st);
+    return { name: t.name || '', style: st.split('·')[0].trim().replace(/\s*[\d.]+\s*%.*$/, ''), abv: a ? a[1] : null, ibu: b ? b[1] : null, status: 'flowing' };
+  }
+  function tapsLoad() {
+    fetch(base + '/taps', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      tapCards(j.taps && j.taps.length ? j.taps : (S.taps || []).slice(0, 3).map(tapFromSettings));
+    }).catch(function () { tapCards((S.taps || []).slice(0, 3).map(tapFromSettings)); });
+  }
+  $('tsave').onclick = function () {
+    var taps = [];
+    for (var i = 1; i <= 3; i++) taps.push({ name: $('tn' + i).value, style: $('ts' + i).value, abv: $('ta' + i).value, ibu: $('ti' + i).value, status: document.querySelector('[data-tap="' + i + '"]').getAttribute('data-s') });
+    say(''); call('/taps/edit', { taps: taps }).then(function () { say('Saved. The TV and phone site update within a minute or two.'); }).catch(function (e) { say(e.message); });
+  };
+  function eventsDraw(list) {
+    var h = '';
+    (list || []).forEach(function (e) {
+      var p = e.date.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+      h += '<div class="row"><div class="t">' + esc(e.title) + '<small>' + DOW[dt.getDay()] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate() + (e.time ? ' &middot; ' + esc(e.time) : '') + (e.place ? ' &middot; ' + esc(e.place) : '') + '</small></div><button class="x" data-ev="' + esc(e.id) + '" aria-label="Remove">&times;</button></div>';
+    });
+    $('elist').innerHTML = h || '<div class="hint">No custom events yet.</div>';
+    var xs = $('elist').querySelectorAll('[data-ev]');
+    for (var i = 0; i < xs.length; i++) xs[i].onclick = function () { eventEdit({ op: 'del', id: this.getAttribute('data-ev') }); };
+  }
+  function eventsLoad() { fetch(base + '/events', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { eventsDraw((j.events || []).filter(function (e) { return e.id; })); }).catch(function () { say('Could not load your events.'); }); }
+  function eventEdit(b) { say(''); call('/events/edit', b).then(function (j) { eventsDraw(j.events); }).catch(function (e) { say(e.message); }); }
+  $('eadd').onclick = function () {
+    var t = $('etitle').value.trim(), d = $('edate').value;
+    if (!t) { say('Type an event name first.'); return; }
+    if (!d) { say('Pick a date first.'); return; }
+    eventEdit({ op: 'add', title: t, date: d, time: $('etime').value, place: $('eplace').value });
+    $('etitle').value = ''; $('etime').value = ''; $('eplace').value = '';
+  };
 
   function todos(l) {
     var h = '';
