@@ -258,9 +258,11 @@
     if (rows.length > shown) h += '<div class="td-s" style="margin-top:12px">+' + (rows.length - shown) + ' MORE</div>';
     return frame('MAINTENANCE', h, idx);
   }
-  // Drop off and pickup for William and Olivia. Skipped when nothing has been entered for the week.
-  function scLine(lab, v) {
-    return '<div class="sc-l"><span>' + lab + '</span>' + (v ? '<b class="' + v + '"><i></i>' + (v === 'c' ? 'Chris' : 'Anna') + '</b>' : '<b class="x">&ndash;</b>') + '</div>';
+  // Drop off and pickup, grouped by drop off / pick up with each child under it. Skipped when nothing is set.
+  function scLine(name, e, f) {
+    if (e.c) return '<div class="sc2-l off"><span>' + name + '</span><b>NO SCHOOL</b></div>';
+    var v = e[f];
+    return '<div class="sc2-l"><span>' + name + '</span>' + (v ? '<b class="' + v + '"><i></i>' + (v === 'c' ? 'Chris' : 'Anna') + '</b>' : '<b class="x">&ndash;</b>') + '</div>';
   }
   function schoolPage(idx) {
     var s = school;
@@ -273,12 +275,11 @@
       var p = dp(mon + i);
       h += '<div class="sc-h' + (ds(mon + i) === t ? ' today' : '') + '"><b>' + DOW[p.w] + '</b><span>' + p.d + '</span></div>';
     }
-    [['w', 'William'], ['o', 'Olivia']].forEach(function (nm) {
-      h += '<div class="sc-n">' + nm[1] + '</div>';
+    [['d', 'DROP OFF'], ['p', 'PICK UP']].forEach(function (r) {
+      h += '<div class="sc-n">' + r[1] + '</div>';
       for (var j = 0; j < 5; j++) {
-        var e = (s.kids[nm[0]] || [])[j] || {}, isT = ds(mon + j) === t;
-        if (e.c) h += '<div class="sc-c off">NO SCHOOL</div>';
-        else h += '<div class="sc-c' + (isT ? ' today' : '') + '">' + scLine('DROP OFF', e.d) + scLine('PICK UP', e.p) + '</div>';
+        var w = (s.kids.w || [])[j] || {}, o = (s.kids.o || [])[j] || {}, isT = ds(mon + j) === t;
+        h += '<div class="sc-c' + (isT ? ' today' : '') + '">' + scLine('William', w, r[0]) + scLine('Olivia', o, r[0]) + '</div>';
       }
     });
     h += '</div><div class="sc-key"><span class="c"><i></i>CHRIS</span><span class="a"><i></i>ANNA</span></div>';

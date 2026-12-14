@@ -37,6 +37,9 @@
   .key span{display:flex;align-items:center;gap:6px}.key i{width:10px;height:10px;border-radius:50%;background:var(--k)}
   .foot{display:flex;justify-content:space-between;margin:14px 4px 0;font-size:14px}
   .foot a,.foot button{color:#8b93a7;background:none;border:0;font-size:14px;text-decoration:underline;padding:0}
+  .sec{font-size:19px;font-weight:700;letter-spacing:.14em;color:#e9c46a;margin:16px 4px 8px}
+  .sec:first-child{margin-top:4px}
+  .c1r{min-height:46px;padding:7px 10px}
   .empty{text-align:center;color:#8b93a7;padding:26px 8px;font-size:16px}
 </style>
 </head>
@@ -73,21 +76,25 @@
     });
   }
   function who(v) { return v === 'c' ? '<b class="c1"><i></i>Chris</b>' : v === 'a' ? '<b class="a1"><i></i>Anna</b>' : '<b class="x"><i></i>&ndash;</b>'; }
-  function cell(e, t) {
-    if (e.c) return '<div class="c off">NO SCHOOL</div>';
-    return '<div class="c' + (t ? ' t' : '') + '"><div class="l"><small>DROP OFF</small>' + who(e.d) + '</div><div class="l"><small>PICK UP</small>' + who(e.p) + '</div></div>';
+  function cell(e, f, t) {
+    if (e.c) return '<div class="c c1r off">NO SCHOOL</div>';
+    return '<div class="c c1r' + (t ? ' t' : '') + '"><div class="l">' + who(e[f]) + '</div></div>';
   }
   function draw() {
     var j = data, p = j.start.split('-'), any = false, i;
     $('lab').textContent = 'Week of ' + MON[+p[1] - 1] + ' ' + (+p[2]) + (j.start === monOf(j.today) ? ' (this week)' : '');
     ['w', 'o'].forEach(function (k) { j.kids[k].forEach(function (e) { if (e.c || e.d || e.p) any = true; }); });
     if (!any) { $('box').innerHTML = '<div class="empty">Nothing is set for this week yet.</div>'; return; }
-    var h = '<div class="grid"><div></div><div class="gh">WILLIAM</div><div class="gh">OLIVIA</div>';
-    for (i = 0; i < 5; i++) {
-      var d = shift(j.start, i), q = d.split('-'), t = d === j.today;
-      h += '<div class="dl' + (t ? ' t' : '') + '">' + DAYS[i] + '<small>' + MON[+q[1] - 1] + ' ' + (+q[2]) + '</small></div>' + cell(j.kids.w[i], t) + cell(j.kids.o[i], t);
-    }
-    $('box').innerHTML = h + '</div>';
+    var h = '';
+    [['d', 'DROP OFF'], ['p', 'PICK UP']].forEach(function (sec) {
+      h += '<div class="sec">' + sec[1] + '</div><div class="grid"><div></div><div class="gh">WILLIAM</div><div class="gh">OLIVIA</div>';
+      for (i = 0; i < 5; i++) {
+        var d = shift(j.start, i), q = d.split('-'), t = d === j.today;
+        h += '<div class="dl' + (t ? ' t' : '') + '">' + DAYS[i] + '<small>' + MON[+q[1] - 1] + ' ' + (+q[2]) + '</small></div>' + cell(j.kids.w[i], sec[0], t) + cell(j.kids.o[i], sec[0], t);
+      }
+      h += '</div>';
+    });
+    $('box').innerHTML = h;
   }
   function load(week) {
     if (!base) { $('lm').textContent = 'Not set up yet.'; return Promise.resolve(); }

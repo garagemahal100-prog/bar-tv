@@ -137,3 +137,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .sc-key i{width:18px;height:18px;border-radius:50%;background:var(--k)}
 .sc-key .c{--k:#6fb3a0}.sc-key .a{--k:#d98ab3}
 /* v2 */
+
+/* school v2: grouped by drop off / pick up */
+.sc-n{font-size:50px;line-height:1.05}
+.sc-c{gap:30px;padding:12px 14px}
+.sc2-l{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.sc2-l span{font:600 22px/1 'Barlow Condensed',sans-serif;letter-spacing:.05em;color:#8b93a7;text-transform:uppercase}
+.sc2-l b{display:flex;align-items:center;gap:8px;font:700 44px/1 'Barlow Condensed',sans-serif;color:#f4efe6;white-space:nowrap}
+.sc2-l b i{width:16px;height:16px;border-radius:50%;flex:none;background:var(--k,#4a5166)}
+.sc2-l b.c{--k:#6fb3a0}.sc2-l b.a{--k:#d98ab3}.sc2-l b.x{color:#4a5166}.sc2-l b.x i{display:none}
+.sc2-l.off b{font-size:22px;letter-spacing:.08em;color:#6b7388}
