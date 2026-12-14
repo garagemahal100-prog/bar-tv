@@ -27,9 +27,15 @@ Why each page looks the way it does, with wireframes. Keep this file current whe
 
 ### TV display (index.html)
 
+![TV rotation](mockup-tv-rotation.svg)
+
 Rotating full-screen screens: welcome, taps, our teams, scoreboard, on TV, odds, poll, check-in, standings, playoffs, countdowns, trivia, forecast, events, news. A scrolling ticker runs along the bottom. Reason for a rotation: no one touches the TV, so it must show everything by itself.
 
 ### Mobile site (m.html)
+
+![Mobile site](mockup-mobile.svg)
+
+Plain-text sketch:
 
 ```
 +-------------------------+
@@ -48,6 +54,10 @@ Rotating full-screen screens: welcome, taps, our teams, scoreboard, on TV, odds,
 Reason: a guest in the bar wants three answers fast: what is on tap, what is on tonight, who is playing. Tabs keep it to one screen of content at a time.
 
 ### Desktop page (desktop.html)
+
+![Desktop page](mockup-desktop.svg)
+
+Plain-text sketch:
 
 ```
 +--------------------------------------------------------------+
@@ -105,6 +115,9 @@ Reason: a read-only page that is quick to open from a home-screen icon. It uses 
 
 ## Mockup files
 
+- `mockup-tv-rotation.svg`: a few of the TV screens.
+- `mockup-mobile.svg`: the mobile Tonight tab.
+- `mockup-desktop.svg`: the desktop three-column page.
 - `mockup-tv-school.svg`: the household TV school slide.
 - `mockup-portal-school.svg`: the portal School tab.
 
