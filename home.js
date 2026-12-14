@@ -7,7 +7,8 @@
   var MON = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
   var DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   var DOWL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var PAGES = [['month', 22], ['week', 22], ['agenda', 22], ['todo', 16], ['rem', 16]];
+  var PAGES = [['month', 22], ['week', 22], ['school', 18], ['agenda', 22], ['todo', 16], ['rem', 16]];
+  var school = null;
 
   function fit() {
     var de = document.documentElement;
@@ -257,7 +258,33 @@
     if (rows.length > shown) h += '<div class="td-s" style="margin-top:12px">+' + (rows.length - shown) + ' MORE</div>';
     return frame('MAINTENANCE', h, idx);
   }
-  var BUILD = { month: month, week: week, agenda: agenda, todo: todo, rem: rems };
+  // Drop off and pickup for William and Olivia. Skipped when nothing has been entered for the week.
+  function scLine(lab, v) {
+    return '<div class="sc-l"><span>' + lab + '</span>' + (v ? '<b class="' + v + '"><i></i>' + (v === 'c' ? 'Chris' : 'Anna') + '</b>' : '<b class="x">&ndash;</b>') + '</div>';
+  }
+  function schoolPage(idx) {
+    var s = school;
+    if (!s || !s.kids || !s.start) return null;
+    var any = false, i;
+    ['w', 'o'].forEach(function (k) { (s.kids[k] || []).forEach(function (e) { if (e.c || e.d || e.p) any = true; }); });
+    if (!any) return null;
+    var t = ds(nowET().day), mon = pdn(s.start), h = '<div class="sc"><div></div>';
+    for (i = 0; i < 5; i++) {
+      var p = dp(mon + i);
+      h += '<div class="sc-h' + (ds(mon + i) === t ? ' today' : '') + '"><b>' + DOW[p.w] + '</b><span>' + p.d + '</span></div>';
+    }
+    [['w', 'William'], ['o', 'Olivia']].forEach(function (nm) {
+      h += '<div class="sc-n">' + nm[1] + '</div>';
+      for (var j = 0; j < 5; j++) {
+        var e = (s.kids[nm[0]] || [])[j] || {}, isT = ds(mon + j) === t;
+        if (e.c) h += '<div class="sc-c off">NO SCHOOL</div>';
+        else h += '<div class="sc-c' + (isT ? ' today' : '') + '">' + scLine('DROP OFF', e.d) + scLine('PICK UP', e.p) + '</div>';
+      }
+    });
+    h += '</div><div class="sc-key"><span class="c"><i></i>CHRIS</span><span class="a"><i></i>ANNA</span></div>';
+    return frame('DROP OFF AND PICKUP', h, idx);
+  }
+  var BUILD = { month: month, week: week, school: schoolPage, agenda: agenda, todo: todo, rem: rems };
 
   /* ---- showing pages ---- */
   var layers = [document.createElement('div'), document.createElement('div')], cur = 0;
@@ -275,8 +302,9 @@
     var tv = null;
     try { tv = localStorage.getItem('hometv'); } catch (e) {}
     if (!tv || !data) { showPair(); setTimeout(next, 3000); return; }
-    pi = (pi + 1) % PAGES.length;
-    show(BUILD[PAGES[pi][0]](pi));
+    var html = null, tries = 0;
+    while (!html && tries++ < PAGES.length) { pi = (pi + 1) % PAGES.length; html = BUILD[PAGES[pi][0]](pi); }
+    show(html || BUILD.month(0));
     setTimeout(next, PAGES[pi][1] * 1000);
   }
 
@@ -294,6 +322,10 @@
       })
       .then(function (j) { data = j; offline = false; })
       .catch(function () { offline = true; });
+    fetch(base + '/school', { headers: { 'X-Home-Tv': tv }, cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) school = j; })
+      .catch(function () {});
   }
   function code6() {
     var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = '';

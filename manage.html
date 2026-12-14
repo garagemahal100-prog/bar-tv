@@ -10,7 +10,7 @@
   body{margin:0;background:#161a24;color:#f4efe6;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:18px 16px 60px;max-width:520px;margin:0 auto}
   h1{margin:6px 0 14px;font-size:26px}
   .tabs{display:flex;gap:8px;margin-bottom:16px}
-  .tabs button{flex:1;padding:12px 6px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#cfd3df;font-size:16px;font-weight:700}
+  .tabs button{flex:1;padding:12px 2px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#cfd3df;font-size:15px;font-weight:700}
   .tabs button.on{border-color:#e9c46a;color:#e9c46a}
   input,select,button.go{font-size:18px;padding:12px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#f4efe6;width:100%;margin-bottom:10px}
   button.go{background:#e9c46a;color:#161a24;font-weight:700;border-color:#e9c46a}
@@ -46,6 +46,21 @@
   .two{display:flex;gap:8px}.two label{flex:1;font-size:13px;color:#8b93a7}
   .seg{display:flex;gap:8px}.seg button{flex:1;padding:11px 6px;border-radius:10px;border:2px solid #343c52;background:#161a24;color:#cfd3df;font-size:16px;font-weight:700}
   .seg button.f.on{border-color:#6fe39a;color:#6fe39a}.seg button.k.on{border-color:#ff8a8a;color:#ff8a8a}
+  .kid{background:#1f2431;border-radius:10px;padding:10px;margin-bottom:12px}
+  .kid>b{display:block;color:#e9c46a;font-size:15px;letter-spacing:.08em;margin-bottom:6px}
+  .sday{border-top:1px solid #2c3347;padding:8px 0}.sday:first-of-type{border-top:0}
+  .sdh{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:700}
+  .sdh small{color:#8b93a7;font-size:13px;font-weight:400;margin-left:6px}
+  .stg{display:flex;align-items:center;gap:8px;font-size:13px;color:#8b93a7;background:none;border:0;padding:6px 0 6px 10px}
+  .ssw{width:36px;height:22px;border-radius:11px;background:#343c52;position:relative;display:inline-block}
+  .ssw:after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#cfd3df}
+  .sday.closed .ssw{background:#e9c46a}.sday.closed .ssw:after{left:16px;background:#161a24}
+  .sday.closed .stg{color:#e9c46a}
+  .spick{display:flex;align-items:center;gap:8px;margin-top:6px}.spick>span{width:62px;font-size:13px;color:#8b93a7}
+  .sseg{display:flex;gap:8px;flex:1}.sseg button{flex:1;padding:11px 4px;border-radius:10px;border:2px solid #343c52;background:#161a24;color:#cfd3df;font-size:16px;font-weight:700}
+  .sseg button.c.on{border-color:#6fb3a0;color:#6fb3a0}.sseg button.a.on{border-color:#d98ab3;color:#d98ab3}
+  .sday.closed .spick{opacity:.3;pointer-events:none}
+  .wknav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.wknav button{background:#1f2431;border:2px solid #343c52;color:#cfd3df;border-radius:10px;padding:10px 16px;font-size:18px}.wknav div{flex:1;text-align:center;font-size:16px}
 </style>
 </head>
 <body>
@@ -56,7 +71,7 @@
   <div class="msg" id="lm"></div>
 </div>
 <div id="app" class="hide">
-  <div class="tabs"><button data-t="todo" class="on">To do</button><button data-t="rem">Reminders</button><button data-t="tv">TV</button><button data-t="bar">Bar</button></div>
+  <div class="tabs"><button data-t="todo" class="on">To do</button><button data-t="rem">Reminders</button><button data-t="tv">TV</button><button data-t="school">School</button><button data-t="bar">Bar</button></div>
   <div class="msg" id="m"></div>
 
   <div id="p-todo">
@@ -80,6 +95,15 @@
     <div class="days hide" id="rdays"></div>
     <button class="go" id="radd">Add reminder</button>
     <div id="rlist"></div>
+  </div>
+
+  <div id="p-school" class="hide">
+    <div class="wknav"><button id="swprev" aria-label="Previous week">&larr;</button><div id="swlab"></div><button id="swnext" aria-label="Next week">&rarr;</button></div>
+    <div class="hint" id="swhint"></div>
+    <div id="sbox"></div>
+    <button class="go" id="ssave">Save this week</button>
+    <button class="sub" id="sall">Use this for every week</button>
+    <div class="hint">Every week uses your usual week unless you save one just for that week. School closed days only apply to the week you save them in. The bookmarkable page is school.html.</div>
   </div>
 
   <div id="p-bar" class="hide">
@@ -159,8 +183,58 @@
   for (var i = 0; i < tabs.length; i++) tabs[i].onclick = function () {
     for (var k = 0; k < tabs.length; k++) { tabs[k].className = tabs[k] === this ? 'on' : ''; $('p-' + tabs[k].getAttribute('data-t')).className = tabs[k] === this ? '' : 'hide'; }
     say('');
+    if (this.getAttribute('data-t') === 'school') schLoad(SCH ? SCH.start : '');
     if (this.getAttribute('data-t') === 'bar') { barLoad(); tapsLoad(); eventsLoad(); }
   };
+
+  var SCH = null, SMON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], SDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  function sShift(iso, add) {
+    var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + add));
+    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+  }
+  function sMonOf(iso) { var p = iso.split('-'); return sShift(iso, -((new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay() + 6) % 7)); }
+  function schLoad(week) {
+    call('/school' + (week ? '?week=' + week : '')).then(function (j) { SCH = j; schDraw(); }).catch(function (e) { say(e.message); });
+  }
+  function schDraw() {
+    var j = SCH, p = j.start.split('-'), h = '';
+    $('swlab').textContent = 'Week of ' + SMON[+p[1] - 1] + ' ' + (+p[2]) + (j.start === sMonOf(j.today) ? ' (this week)' : '');
+    $('swhint').textContent = j.custom ? 'Set for this week only.' : j.hasDef ? 'Using your usual week.' : 'Nothing set yet. Tap Chris or Anna for each day.';
+    [['w', 'WILLIAM'], ['o', 'OLIVIA']].forEach(function (kid) {
+      h += '<div class="kid"><b>' + kid[1] + '</b>';
+      for (var i = 0; i < 5; i++) {
+        var e = j.kids[kid[0]][i], q = sShift(j.start, i).split('-'), at = ' data-k="' + kid[0] + '" data-i="' + i + '"';
+        function seg(f, label) {
+          return '<div class="spick"><span>' + label + '</span><div class="sseg"><button class="c' + (e[f] === 'c' ? ' on' : '') + '"' + at + ' data-f="' + f + '" data-v="c">Chris</button><button class="a' + (e[f] === 'a' ? ' on' : '') + '"' + at + ' data-f="' + f + '" data-v="a">Anna</button></div></div>';
+        }
+        h += '<div class="sday' + (e.c ? ' closed' : '') + '"><div class="sdh"><span>' + SDAY[i] + '<small>' + SMON[+q[1] - 1] + ' ' + (+q[2]) + '</small></span><button class="stg"' + at + ' data-f="c" aria-pressed="' + (e.c ? 'true' : 'false') + '"><span>School closed</span><span class="ssw"></span></button></div>' +
+          seg('d', 'Drop off') + seg('p', 'Pick up') + '</div>';
+      }
+      h += '</div>';
+    });
+    $('sbox').innerHTML = h;
+  }
+  $('sbox').onclick = function (ev) {
+    var b = ev.target.closest ? ev.target.closest('button') : null;
+    if (!b || !SCH || !b.getAttribute('data-k')) return;
+    var e = SCH.kids[b.getAttribute('data-k')][+b.getAttribute('data-i')], f = b.getAttribute('data-f');
+    if (f === 'c') e.c = e.c ? 0 : 1;
+    else { var v = b.getAttribute('data-v'); e[f] = e[f] === v ? '' : v; }
+    schDraw();
+  };
+  function schSave(scope, btn) {
+    if (!SCH) return;
+    var old = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Saving...'; say('');
+    call('/school/edit', { week: SCH.start, kids: SCH.kids, scope: scope }).then(function () {
+      btn.textContent = 'Saved \u2713'; schLoad(SCH.start);
+      setTimeout(function () { btn.textContent = old; btn.disabled = false; }, 2200);
+    }).catch(function (e) { btn.textContent = old; btn.disabled = false; say(e.message); });
+  }
+  $('ssave').onclick = function () { schSave('week', this); };
+  $('sall').onclick = function () { schSave('all', this); };
+  $('swprev').onclick = function () { if (SCH) schLoad(sShift(SCH.start, -7)); };
+  $('swnext').onclick = function () { if (SCH) schLoad(sShift(SCH.start, 7)); };
 
   function barDay(d) { var p = d.split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]); return DOW[dt.getDay()] + ' ' + (dt.getMonth() + 1) + '/' + dt.getDate() + (d === today() ? ' (today)' : ''); }
   function barDraw(j) {

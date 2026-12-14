@@ -117,4 +117,23 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .ag-day h3{display:flex;align-items:center;justify-content:space-between}
 .wx-r{display:flex;align-items:center;gap:8px;font:700 32px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#cfd3df}
 .hm-wx.s span{display:none}
+
+/* school: drop off and pickup */
+.sc{display:grid;grid-template-columns:230px repeat(5,minmax(0,1fr));grid-template-rows:96px 1fr 1fr;gap:12px;height:800px}
+.sc-h{text-align:center;border-bottom:3px solid rgba(255,255,255,.12);padding-top:2px}
+.sc-h b{display:block;font:700 40px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;color:#cfd3df}
+.sc-h span{font:700 54px/1.1 'Barlow Condensed',sans-serif;color:#cfd3df}
+.sc-h.today b,.sc-h.today span{color:#e9c46a}
+.sc-n{display:flex;align-items:center;font:700 58px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#f4efe6}
+.sc-c{background:#1f2431;border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:20px;min-width:0;overflow:hidden}
+.sc-c.today{background:#2d3550;box-shadow:0 0 0 4px #e9c46a inset}
+.sc-c.off{align-items:center;text-align:center;white-space:nowrap;color:#6b7388;font:700 34px/1 'Barlow Condensed',sans-serif;letter-spacing:.1em;background:#191d28;border:3px dashed #343c52}
+.sc-l span{display:block;font:600 26px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:#8b93a7;margin-bottom:6px}
+.sc-l b{display:flex;align-items:center;gap:12px;font:700 62px/1 'Barlow Condensed',sans-serif;color:#f4efe6}
+.sc-l b i{width:22px;height:22px;border-radius:50%;flex:none;background:var(--k,#4a5166)}
+.sc-l b.c{--k:#6fb3a0}.sc-l b.a{--k:#d98ab3}.sc-l b.x{color:#4a5166}.sc-l b.x i{display:none}
+.sc-key{display:flex;gap:44px;justify-content:center;margin-top:14px;font:600 28px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:#8b93a7}
+.sc-key span{display:flex;align-items:center;gap:10px}
+.sc-key i{width:18px;height:18px;border-radius:50%;background:var(--k)}
+.sc-key .c{--k:#6fb3a0}.sc-key .a{--k:#d98ab3}
 /* v2 */

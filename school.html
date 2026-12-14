@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drop off">
+<meta name="theme-color" content="#161a24">
+<title>Drop off and pickup</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#161a24;color:#f4efe6;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:16px 12px 50px;max-width:520px;margin:0 auto}
+  h1{margin:4px 4px 12px;font-size:22px}
+  input,button.go{font-size:18px;padding:12px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#f4efe6;width:100%;margin-bottom:10px}
+  button.go{background:#e9c46a;color:#161a24;font-weight:700;border-color:#e9c46a}
+  .hide{display:none}
+  .msg{min-height:20px;color:#e9c46a;margin:6px 4px;font-size:14px}
+  .nav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .nav button{background:#1f2431;border:2px solid #343c52;color:#cfd3df;border-radius:10px;padding:10px 16px;font-size:18px}
+  .nav div{flex:1;text-align:center;font-size:15px;color:#cfd3df}
+  .grid{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,1fr);gap:6px}
+  .gh{font-size:15px;font-weight:700;letter-spacing:.06em;color:#e9c46a;text-align:center;padding:6px 0}
+  .dl{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1f2431;border-radius:10px;font-weight:700;font-size:15px;color:#cfd3df}
+  .dl small{font-weight:400;font-size:12px;color:#8b93a7}
+  .dl.t{background:#2d3550;box-shadow:0 0 0 2px #e9c46a inset;color:#e9c46a}
+  .c{background:#1f2431;border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;min-height:74px;justify-content:center}
+  .c.t{background:#2d3550;box-shadow:0 0 0 2px #e9c46a inset}
+  .c.off{align-items:center;background:#191d28;border:2px dashed #343c52;color:#6b7388;font-size:13px;font-weight:700;letter-spacing:.1em}
+  .l small{display:block;font-size:11px;letter-spacing:.1em;color:#8b93a7;margin-bottom:2px}
+  .l b{display:flex;align-items:center;gap:7px;font-size:18px}
+  .l b i{width:10px;height:10px;border-radius:50%;background:var(--k,#4a5166);flex:none}
+  .l b.c1{--k:#6fb3a0}.l b.a1{--k:#d98ab3}.l b.x{color:#4a5166;font-weight:400}.l b.x i{display:none}
+  .key{display:flex;gap:22px;justify-content:center;margin:14px 0 6px;font-size:13px;letter-spacing:.08em;color:#8b93a7}
+  .key span{display:flex;align-items:center;gap:6px}.key i{width:10px;height:10px;border-radius:50%;background:var(--k)}
+  .foot{display:flex;justify-content:space-between;margin:14px 4px 0;font-size:14px}
+  .foot a,.foot button{color:#8b93a7;background:none;border:0;font-size:14px;text-decoration:underline;padding:0}
+  .empty{text-align:center;color:#8b93a7;padding:26px 8px;font-size:16px}
+</style>
+</head>
+<body>
+<h1>Drop off and pickup</h1>
+<div id="login">
+  <input id="pin" type="password" placeholder="Household PIN" autocomplete="current-password">
+  <button class="go" id="go">Sign in</button>
+  <div class="msg" id="lm"></div>
+</div>
+<div id="app" class="hide">
+  <div class="nav"><button id="prev" aria-label="Previous week">&larr;</button><div id="lab"></div><button id="next" aria-label="Next week">&rarr;</button></div>
+  <div class="msg" id="m"></div>
+  <div id="box"></div>
+  <div class="key"><span style="--k:#6fb3a0"><i></i>CHRIS</span><span style="--k:#d98ab3"><i></i>ANNA</span></div>
+  <div class="foot"><a href="manage.html">Change in the portal</a><button id="out">Sign out</button></div>
+</div>
+<script src="settings.js"></script>
+<script>
+(function () {
+  var S = window.BAR_SETTINGS || {}, base = (S.pollUrl || '').replace(/\/$/, '');
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  var pin = '', cur = '', data = null;
+  try { pin = localStorage.getItem('homepin') || ''; } catch (e) {}
+  function $(id) { return document.getElementById(id); }
+  function shift(iso, add) {
+    var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + add));
+    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+  }
+  function monOf(iso) { var p = iso.split('-'); return shift(iso, -((new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay() + 6) % 7)); }
+  function call(path) {
+    return fetch(base + path, { headers: { 'X-Home-Pin': pin }, cache: 'no-store' }).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; });
+    });
+  }
+  function who(v) { return v === 'c' ? '<b class="c1"><i></i>Chris</b>' : v === 'a' ? '<b class="a1"><i></i>Anna</b>' : '<b class="x"><i></i>&ndash;</b>'; }
+  function cell(e, t) {
+    if (e.c) return '<div class="c off">NO SCHOOL</div>';
+    return '<div class="c' + (t ? ' t' : '') + '"><div class="l"><small>DROP OFF</small>' + who(e.d) + '</div><div class="l"><small>PICK UP</small>' + who(e.p) + '</div></div>';
+  }
+  function draw() {
+    var j = data, p = j.start.split('-'), any = false, i;
+    $('lab').textContent = 'Week of ' + MON[+p[1] - 1] + ' ' + (+p[2]) + (j.start === monOf(j.today) ? ' (this week)' : '');
+    ['w', 'o'].forEach(function (k) { j.kids[k].forEach(function (e) { if (e.c || e.d || e.p) any = true; }); });
+    if (!any) { $('box').innerHTML = '<div class="empty">Nothing is set for this week yet.</div>'; return; }
+    var h = '<div class="grid"><div></div><div class="gh">WILLIAM</div><div class="gh">OLIVIA</div>';
+    for (i = 0; i < 5; i++) {
+      var d = shift(j.start, i), q = d.split('-'), t = d === j.today;
+      h += '<div class="dl' + (t ? ' t' : '') + '">' + DAYS[i] + '<small>' + MON[+q[1] - 1] + ' ' + (+q[2]) + '</small></div>' + cell(j.kids.w[i], t) + cell(j.kids.o[i], t);
+    }
+    $('box').innerHTML = h + '</div>';
+  }
+  function load(week) {
+    if (!base) { $('lm').textContent = 'Not set up yet.'; return Promise.resolve(); }
+    $('m').textContent = '';
+    return call('/school' + (week ? '?week=' + week : '')).then(function (j) { data = j; cur = j.start; draw(); })
+      .catch(function (e) {
+        if (/PIN/.test(e.message)) { signOut(); $('lm').textContent = e.message; } else $('m').textContent = e.message;
+      });
+  }
+  function signedIn() { $('login').className = 'hide'; $('app').className = ''; load(); }
+  function signOut() { try { localStorage.removeItem('homepin'); } catch (e) {} pin = ''; $('app').className = 'hide'; $('login').className = ''; }
+  $('go').onclick = function () {
+    pin = $('pin').value; $('lm').textContent = '';
+    call('/school').then(function () { try { localStorage.setItem('homepin', pin); } catch (e) {} signedIn(); }).catch(function (e) { $('lm').textContent = e.message; });
+  };
+  $('prev').onclick = function () { if (data) load(shift(cur, -7)); };
+  $('next').onclick = function () { if (data) load(shift(cur, 7)); };
+  $('out').onclick = signOut;
+  if (pin) signedIn();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && pin && data) load(cur); });
+})();
+</script>
+</body>
+</html>
