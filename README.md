@@ -11,7 +11,11 @@ A rotating display for the bar TV: beers on tap, league standings, upcoming even
 If something goes wrong, open **settings.js**, click **History**, and restore the previous version.
 
 ## Adding bar events
-Add them to the bar's Google Calendar. They appear on the "Coming up" screen marked "At the bar".
+Sign in to the household portal (`manage.html`), open the **Bar** tab and add the event there. Events you add show on the TV and phones, and any in the next 45 days are always shown. Events on the bar's Google Calendar also appear, marked "At the bar".
+
+## Other pages
+- Phones: `/m.html` (tonight, events, sports, games). Computers: `/desktop.html`.
+- Household (PIN needed): `/manage.html` portal and `/school.html` for drop off and pickup. Never write the PIN in this repository.
 
 ## For developers
-How the site works, where its data comes from, and how to change or extend it: see [DEVELOPING.md](DEVELOPING.md).
+How the site works, where its data comes from, and how to change or extend it: see [DEVELOPING.md](DEVELOPING.md). How it looks and why, with mockups: see [DESIGN.md](DESIGN.md).

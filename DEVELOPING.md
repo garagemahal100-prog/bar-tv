@@ -2,6 +2,20 @@
 
 For future-you (or a developer you hire). Everyday changes (beers, order, timing) only need `settings.js`; see the README. This file explains how everything works underneath.
 
+## Keep these docs current (rule for every change)
+
+Every change to the site, the Worker or the household portal must update the docs **in the same push**:
+
+- `DEVELOPING.md` (this file): how it works, files, routes, stored data, how to deploy.
+- `DESIGN.md`: how it looks, why it looks that way, and the UI mockups.
+- `README.md`: only if the owner's own steps change.
+
+Checklist: new file goes in the Site map; new Worker route or stored key goes in the Worker section; new or changed screen gets a wireframe (and a reason) in `DESIGN.md`; bump the "Last updated" line below.
+
+**Never write the household PIN, a password, an API key or a token into any file in this repo.** Docs may name a Cloudflare secret (for example `HOME_PIN`) but never its value.
+
+Last updated: 2026-12-14.
+
 ## What this is
 
 A static website: plain HTML, CSS and JavaScript, no build step, no framework, no server of our own. It is hosted free on GitHub Pages at **https://garagemahalbeers.com** and rotates through full-screen displays on the bar TV (Fire TV Stick, Silk browser). Code is deliberately old-style JavaScript (`var`, no arrow functions) so older TV browsers cope.
@@ -14,6 +28,9 @@ A static website: plain HTML, CSS and JavaScript, no build step, no framework, n
 | `styles.css` | All visuals, one section per screen/theme |
 | `README.md` | Plain-language steps for the owner |
 | `DEVELOPING.md` | This file |
+| `DESIGN.md` | Look, layout reasons and UI mockups for every surface |
+
+That table is the original TV site only. Every other page (mobile, desktop, household portal, school) is in **Site map** further down.
 
 ## How it runs
 
@@ -44,7 +61,9 @@ One headline string is used on every screen. Each screen's ticker starts at the 
 | `barName` | Shown on the welcome and tap screens |
 | `taps` | The beers: `{ name, style }`. Up to 4 fit |
 | `welcomeTagline` | Fixed welcome line. Leave `""` for a different line each weekday |
-| `workerUrl` | Address of the Cloudflare events helper (empty until set up) |
+| `workerUrl` | Optional separate events/ESPN helper address. Leave empty: the one Worker below (`pollUrl`) does the job |
+| `pollUrl` | Address of the Cloudflare Worker (events, voting, check-in, taps, household). Used by the TV, mobile, desktop, portal and school pages |
+| `seatgeekId` | SeatGeek client ID for nearby events. A client ID is meant to be visible in a web page; it is not a password |
 | `order` | Screen order. Choices: `welcome, taps, nfl, nba, nhl, mlb, cfb, cbb, bracket, events, news` |
 | `seconds` | Time per screen type: `welcome, taps, standings, events, news` (optional `bracket`) |
 | `seasons` | Months each league is shown |
@@ -81,9 +100,10 @@ Sports data comes from ESPN's **unofficial** public JSON (no key). It can change
 - Output is one page per region plus a Final Four and championship page. Live games get an orange outline.
 - Tested against the real 2026 tournament (63 games). To retest: in the browser console run `BAR_TV.bracketScreens(await BAR_TV.loadBracket(['20260319', ...]))` with a list of dates.
 
-### Events (Ticketmaster plus Google Calendar): helper not live yet
+### Events (Worker `/events`, live)
 
-- The events screen only appears when `workerUrl` is set. A small **Cloudflare Worker** (free) is planned to merge the bar's public Google Calendar with Ticketmaster events around Raleigh-Durham and return JSON.
+- The events screen appears when `pollUrl` (or `workerUrl`) is set. The Worker merges the bar's own events (added in the portal, Bar tab), the bar Google Calendar, and Ticketmaster events near Raleigh-Durham. SeatGeek events are added in the browser.
+- The bar's own events are guaranteed a slot: any of them in the next 45 days replaces the last "other" event if the page would otherwise be full, and the page stays in date order (`pickEvents` in `app.js` for the TV with 8 slots and `m.js` for the phone with 16).
 - The app expects `GET {workerUrl}/events` to return `{ "events": [ { "date": "YYYY-MM-DD", "time": "HH:MM" or "", "title": "...", "place": "...", "source": "bar" or "local" } ] }`. Events with source `bar` get an "AT THE BAR" tag.
 - API keys (Ticketmaster, Google) must live **only** in Cloudflare secrets, never in this repository.
 
@@ -126,7 +146,7 @@ Sports data comes from ESPN's **unofficial** public JSON (no key). It can change
 | A league never appears | Its id is not in `order`, or its month is not in `seasons` |
 | Old text on the TV | Wait about 10 minutes, or reload the page |
 | Page blank after an edit | A typo in `settings.js` (missing comma or quote); use **History** to undo |
-| Events screen missing | `workerUrl` is empty or the helper is down (expected until set up) |
+| Events screen missing | Worker address not set, or the Worker is down; open the Worker address plus /events in a browser |
 
 ## Extra screens (extras.js, extras.css, trivia.js)
 
@@ -157,9 +177,96 @@ Team ids: Hurricanes 7, Lightning 20, Bucs 27, Rays 30, FSU 52 (football, basket
 
 **Screens that refresh themselves:** a screen object may have a `fresh()` function. `app.js` calls it just before showing the screen, so scores and TV listings are current even late in a long rotation.
 
+## Site map (every page)
+
+| Page | Audience | What it is |
+|---|---|---|
+| `index.html`, `app.js`, `extras.js` | Bar TV (public) | The rotating TV display described above |
+| `m.html`, `m.js`, `m.css` | Phones (public) | Mobile site: tabs Tonight, Events, Sports, Games; five team pennants |
+| `m-team.html`, `m-team.js`, `m-roast.js` | Phones (public) | One page per team (Canes, Bolts, Bucs, Rays, Noles): news, schedule and the trash talk |
+| `m-games.js`, `m-games.css` | Phones (public) | Eight quick games: Pennant Tap, Tap Pour, Trash Talk Roulette, Bar Bingo, Spear Toss, Booty Hunt, Sports Trivia, Storm Surge. Scores are saved on the phone only, except the Booty Hunt board |
+| `desktop.html`, `desktop.js`, `desktop.css` | Computers (public) | Three-column dashboard: At the bar, Sports, Events. **No household content.** Linked from the mobile footer |
+| `checkin.html`, `vote.html` | Guests (public) | Check-in with the rotating code and the "Who wins tonight?" vote |
+| `openbadge.js` | TV and mobile | Shows the Open/Closed badge from the Worker `/open` |
+| `home.html`, `home.js`, `home.css` | Household TV (private, paired) | 1920x1080 household display: month, week, school, agenda, to do, reminders |
+| `manage.html` | Household phones (PIN) | The management portal. Tabs: To do, Reminders, TV, School, Bar |
+| `school.html` | Household phones (PIN) | Read-only bookmarkable drop off and pickup page |
+| `icon-portal.png`, `icon-bar.png`, `icon-school.png` | iPhone home screens | 180x180 icons for the portal, mobile/desktop and school pages (corners filled with the border color so iOS shows no black corners) |
+
+Shared: `settings.js` is loaded by every page. `m.css` is also used by the desktop page. Pages are plain HTML and JavaScript; no build step.
+
+### Desktop page maintenance
+
+`desktop.js` is a copy of `m.js` with the tab code at the end replaced, so every panel loads at once and refreshes every 3 minutes. If you change shared logic in `m.js` (data loading, cards, sports views), make the same change in `desktop.js`.
+
+## Worker (Cloudflare, name `long-union-d53f`)
+
+One Worker serves everything dynamic. Its source is **not stored in this repo**; the live copy is the code in the Cloudflare dashboard (Workers and Pages, then the Worker, then Edit code). Keep a backup copy somewhere private.
+
+### Routes
+
+| Route | Who | Purpose |
+|---|---|---|
+| `/espn/...` | public | Passes ESPN's public data through with the header browsers need |
+| `/events` | public | Bar events plus Google Calendar plus Ticketmaster |
+| `/poll`, `/vote` (POST) | public | "Who wins tonight?" votes and Bar's Record |
+| `/checkin` (POST), `/checkin/code`, `/checkin/board` | public | Guest check-in, rotating code, leaderboard (one board per calendar year, resets Jan 1) |
+| `/dig` (POST), `/dig/board` | public | Booty Hunt bar leaderboard |
+| `/taps`, `/open` | public (read) | Live beer list and the Open/Closed badge |
+| `/taps/edit`, `/open/edit`, `/events/edit` (POST) | PIN | Edited from the portal's Bar tab |
+| `/home`, `/home/edit` (POST) | PIN or TV key | Household calendar, to do list and reminders |
+| `/home/pair` | TV | Pairs a household TV; the TV then holds a key in its browser |
+| `/school` | PIN or TV key | Drop off and pickup for a week (`?week=YYYY-MM-DD`) |
+| `/school/edit` (POST) | PIN | Save a week, or the usual week |
+
+### Settings (names only; values live in Cloudflare, never here)
+
+`TICKETMASTER_KEY`, `GOOGLE_API_KEY`, `GOOGLE_CALENDAR_ID`, `HOME_PIN`, `HOME_ICAL` (secrets or variables), `TIMEZONE`, `LAT`, `LON`, `RADIUS` (optional), and the KV binding `VOTES`.
+
+### Stored data (KV namespace `VOTES`)
+
+| Key | Holds |
+|---|---|
+| votes and `m:` keys | Vote tallies and the Bar's Record |
+| `ci:*` | Check-in secret, rotating code and yearly boards |
+| `dig:board` | Booty Hunt board |
+| `o:cfg` | Open/Closed badge |
+| `b:taps`, `b:events` | Live taps and the bar's own events |
+| `h:todos`, `h:rem`, `h:tvs`, `h:pair:*` | Household to do list, reminders, paired TVs, pairing codes |
+| `s:def` | School: the usual week (drop off and pickup only) |
+| `s:wk:<monday>` | School: one week's own choices, expires after 400 days |
+
+### Sign-in rules
+
+- The PIN is sent in a header and checked in the Worker against `HOME_PIN`. Twelve wrong tries from one address lock that address out for a while.
+- A signed-in phone keeps the PIN in its own browser storage (`homepin`). Signing out clears it. A paired TV keeps a TV key (`hometv`) that can only read.
+- Public pages never load household data. The desktop page contains no household code at all.
+
+### Performance rule
+
+Cloudflare's free plan allows about 10 ms of CPU per request. The `/home` route is polled every minute by the household TV, so it builds its time-zone formatter once per zone, skips past recurring events cheaply, and caches the parsed calendar for 5 minutes. Keep any new code on that route equally light.
+
+## Household portal and school tracker
+
+- `manage.html` School tab mirrors the display: a **Drop Off** block and a **Pick Up** block; each day lists William and Olivia with Chris and Anna buttons and a Closed button per child. Tapping the chosen name again clears it.
+- Stored shape: `kids` has `w` (William) and `o` (Olivia), each an array of 5 days (Monday to Friday) of `{ c: 0|1, d: 'c'|'a'|'', p: 'c'|'a'|'' }` where `c` is closed, `d` drop off, `p` pickup, `'c'` Chris, `'a'` Anna.
+- "Save this week" writes `s:wk:<monday>`. "Use this for every week" also writes `s:def` (closed days are never copied into the usual week).
+- Reading a week: its own record wins, else the usual week, else blank. On Saturday and Sunday the default week is next week.
+- The TV slide (`schoolPage` in `home.js`) sits after the Week page, is skipped when the week is blank, and shows today highlighted. `school.html` shows the same data for phones.
+
+## Deploying changes (how it is done in practice)
+
+1. **Site files:** upload to GitHub (`github.com/garagemahal100-prog/bar-tv/upload/main` then "Commit changes"). Pages publishes within about 10 minutes because of caching; bump the `?v=` number on `<script>` and `<link>` lines when a script or style changes.
+2. **Worker:** paste the new code into the Cloudflare editor (select all, paste) and press Deploy. Before deploying the editor shows a baseline of 2 warnings; a higher number means a typo. After deploying, open the Worker's Logs and check for errors.
+3. Test changes on a phone and on the TV browser before relying on them. Check the console for red errors.
+4. Update the docs listed at the top of this file in the same push.
+
 ## Security notes
 
 - The repo is public by design and holds no secrets: only layouts, the beer list and public sports feeds.
 - Keep API keys in Cloudflare secrets. Restrict the Google key to the Calendar API.
 - Turn on two-step login for the GitHub, Cloudflare and Google accounts; they are what controls the site.
 - Do not add other collaborators to the repo unless needed.
+- The household PIN lives only in Cloudflare (`HOME_PIN`) and in the browsers of people who typed it. Never write it in the repo, a doc, a screenshot or a chat.
+- The household pages (`manage.html`, `school.html`) are publicly reachable files, but show nothing without the PIN. If the PIN is ever shared by mistake, change `HOME_PIN` in Cloudflare.
+- Do not add household data (names of events, calendar contents) to any public page.
