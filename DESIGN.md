@@ -73,7 +73,7 @@ Reason: a computer has room for all three tabs at once, so nothing is hidden beh
 
 ### Household TV display (home.html)
 
-Pages: month, week, school, agenda, to do, reminders. On a touchscreen, swipe left or right to move between pages; the automatic timer carries on afterwards. The school page is skipped when nothing is set for the week.
+Pages: month, week, school, agenda, to do, reminders. On a touchscreen, tapping an event or reminder opens a large detail card (gold outline, readable from a distance, tap anywhere to close). Swipe left or right to move between pages; the automatic timer carries on afterwards. The school page is skipped when nothing is set for the week.
 
 ![TV school slide](mockup-tv-school.svg)
 

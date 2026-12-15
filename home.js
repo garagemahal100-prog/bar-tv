@@ -131,11 +131,11 @@
     var cls = 'ev c' + hue(e.t) + (e.ad ? ' ad' : '');
     var tm = e.ad ? '' : '<b>' + t12(e.tm) + '</b>';
     var lbl = e.ad && e.d !== e.e && ds(day) !== e.d ? e.t + ' (cont.)' : e.t;
-    return '<div class="' + cls + '">' + tm + '<span>' + esc(lbl) + '</span></div>';
+    return '<div class="' + cls + '" data-tap="' + (TAP.push({ k: 'e', o: e, day: day }) - 1) + '">' + tm + '<span>' + esc(lbl) + '</span></div>';
   }
   function rmHtml(r, day) {
     var late = pending(r) && pdn(r.date) < day && day === nowET().day;
-    return '<div class="rm' + (late ? ' late' : '') + '">' + (late ? '<b>LATE</b>' : r.time ? '<b>' + t12(r.time) + '</b>' : '') + '<span>' + esc(r.text) + '</span></div>';
+    return '<div class="rm' + (late ? ' late' : '') + '" data-tap="' + (TAP.push({ k: 'r', o: r, day: day }) - 1) + '">' + (late ? '<b>LATE</b>' : r.time ? '<b>' + t12(r.time) + '</b>' : '') + '<span>' + esc(r.text) + '</span></div>';
   }
   function dayItems(n, max, noDaily) {
     var items = [], ev = eventsOn(n), rm = remsOn(n), i;
@@ -297,7 +297,7 @@
     layers[cur].className = 'layer';
     cur = nx;
   }
-  var nextTimer = null;
+  var nextTimer = null, TAP = [], card = null, cardTimer = null;
   function next(dir) {
     clearTimeout(nextTimer);
     dir = dir === -1 ? -1 : 1; /* a swipe passes -1 for back; the timer passes nothing */
@@ -307,10 +307,54 @@
     try { tv = localStorage.getItem('hometv'); } catch (e) {}
     if (!tv || !data) { showPair(); nextTimer = setTimeout(next, 3000); return; }
     var html = null, tries = 0;
+    TAP = [];
     while (!html && tries++ < PAGES.length) { pi = (pi + dir + PAGES.length) % PAGES.length; html = BUILD[PAGES[pi][0]](pi); }
     show(html || BUILD.month(0));
     nextTimer = setTimeout(next, PAGES[pi][1] * 1000);
   }
+
+  /* tap an event or reminder to see its details; the page timer pauses while the card is open */
+  var FDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var FMON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function longDay(s) { var n = pdn(s), p = dp(n); return FDAY[p.w] + ', ' + FMON[p.m - 1] + ' ' + p.d; }
+  function longTime(tm) { if (!tm) return ''; var h = +tm.slice(0, 2); return (h % 12 || 12) + ':' + tm.slice(3, 5) + (h < 12 ? ' AM' : ' PM'); }
+  var REPN = { daily: 'Every day', weekly: 'Every week', monthly: 'Every month', yearly: 'Every year', every: 'Repeats until done' };
+  function closeCardNow() { clearTimeout(cardTimer); if (card && card.parentNode) card.parentNode.removeChild(card); card = null; }
+  function closeCard() {
+    closeCardNow();
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(next, 8000);
+  }
+  function openCard(t) {
+    var o = t.o, rows = [], title, kind;
+    if (t.k === 'e') {
+      kind = 'EVENT'; title = o.t;
+      rows.push(longDay(o.d) + (o.e && o.e !== o.d ? ' to ' + longDay(o.e) : ''));
+      if (o.ad) rows.push('All day');
+      else if (o.tm) rows.push(longTime(o.tm) + (o.et ? ' to ' + longTime(o.et) : ''));
+      if (o.p) rows.push(o.p);
+    } else {
+      kind = 'REMINDER'; title = o.text;
+      rows.push(longDay(o.date));
+      if (o.time) rows.push(longTime(o.time));
+      if (o.rep && REPN[o.rep]) rows.push(REPN[o.rep]);
+    }
+    closeCardNow();
+    card = document.createElement('div');
+    card.className = 'tapcard';
+    card.innerHTML = '<div class="tc-b"><small>' + kind + '</small><h2>' + esc(title) + '</h2>' + rows.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '<em>TAP ANYWHERE TO CLOSE</em></div>';
+    stage.appendChild(card);
+    clearTimeout(nextTimer);
+    cardTimer = setTimeout(closeCard, 30000);
+  }
+  stage.addEventListener('click', function (e) {
+    if (card) { closeCard(); return; }
+    var n = e.target;
+    while (n && n !== stage && !(n.getAttribute && n.getAttribute('data-tap'))) n = n.parentNode;
+    if (!n || n === stage) return;
+    var t = TAP[+n.getAttribute('data-tap')];
+    if (t) openCard(t);
+  });
 
   /* swipe left = next page, swipe right = previous page; the timer restarts from the new page */
   (function () {
@@ -320,7 +364,7 @@
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
     }, { passive: true });
     document.addEventListener('touchend', function (e) {
-      if (x0 === null) return;
+      if (x0 === null || card) { x0 = null; return; }
       var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
       x0 = null;
       if (Date.now() - t0 > 900 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
