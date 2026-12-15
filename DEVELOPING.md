@@ -252,6 +252,7 @@ Cloudflare's free plan allows about 10 ms of CPU per request. The `/home` route 
 - Stored shape: `kids` has `w` (William) and `o` (Olivia), each an array of 5 days (Monday to Friday) of `{ c: 0|1, d: 'c'|'a'|'', p: 'c'|'a'|'' }` where `c` is closed, `d` drop off, `p` pickup, `'c'` Chris, `'a'` Anna.
 - "Save this week" writes `s:wk:<monday>`. "Use this for every week" also writes `s:def` (closed days are never copied into the usual week).
 - Reading a week: its own record wins, else the usual week, else blank. On Saturday and Sunday the default week is next week.
+- Touchscreens: swipe left for the next household page and swipe right for the previous one (`next(dir)` in `home.js`). The normal timer keeps running and restarts from the page you land on. A swipe needs at least 60 px sideways, mostly horizontal, under 0.9 seconds.
 - The TV slide (`schoolPage` in `home.js`) sits after the Week page, is skipped when the week is blank, and shows today highlighted. `school.html` shows the same data for phones.
 
 ## Deploying changes (how it is done in practice)

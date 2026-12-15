@@ -297,17 +297,36 @@
     layers[cur].className = 'layer';
     cur = nx;
   }
-  function next() {
+  var nextTimer = null;
+  function next(dir) {
+    clearTimeout(nextTimer);
+    dir = dir === -1 ? -1 : 1; /* a swipe passes -1 for back; the timer passes nothing */
     var h = new Date().getHours();
     if (h === 4 && Date.now() - started > 3600000) { location.reload(); return; }
     var tv = null;
     try { tv = localStorage.getItem('hometv'); } catch (e) {}
-    if (!tv || !data) { showPair(); setTimeout(next, 3000); return; }
+    if (!tv || !data) { showPair(); nextTimer = setTimeout(next, 3000); return; }
     var html = null, tries = 0;
-    while (!html && tries++ < PAGES.length) { pi = (pi + 1) % PAGES.length; html = BUILD[PAGES[pi][0]](pi); }
+    while (!html && tries++ < PAGES.length) { pi = (pi + dir + PAGES.length) % PAGES.length; html = BUILD[PAGES[pi][0]](pi); }
     show(html || BUILD.month(0));
-    setTimeout(next, PAGES[pi][1] * 1000);
+    nextTimer = setTimeout(next, PAGES[pi][1] * 1000);
   }
+
+  /* swipe left = next page, swipe right = previous page; the timer restarts from the new page */
+  (function () {
+    var x0 = null, y0 = 0, t0 = 0;
+    document.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      x0 = null;
+      if (Date.now() - t0 > 900 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      next(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  })();
 
   /* ---- data and pairing ---- */
   function getTv() { try { return localStorage.getItem('hometv'); } catch (e) { return null; } }
@@ -353,7 +372,7 @@
     for (var i = 0; i < c.length; i++) c[i].textContent = clockText();
   }, 15000);
   load();
-  setTimeout(next, 1200);
+  nextTimer = setTimeout(next, 1200);
 })();
 
 /* keep the screen awake: wake lock where supported, plus a tiny silent looping video as a fallback */
