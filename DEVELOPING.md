@@ -191,7 +191,7 @@ Team ids: Hurricanes 7, Lightning 20, Bucs 27, Rays 30, FSU 52 (football, basket
 | `home.html`, `home.js`, `home.css` | Household TV (private, paired) | 1920x1080 household display: month, week, school, agenda, to do, reminders |
 | `manage.html` | Household phones (PIN) | The management portal. Tabs: To do, Reminders, TV, School, Bar |
 | `school.html` | Household phones (PIN) | Read-only bookmarkable drop off and pickup page |
-| `icon-portal.png`, `icon-bar.png`, `icon-school.png` | Browser tabs and iPhone home screens | 180x180 icons (corners filled with the border color so iOS shows no black corners). Portal icon: `manage.html` and `home.html`. Bar icon: `m.html`. School icon: `school.html`. Other pages have no icon yet |
+| `icon-portal.png`, `icon-bar.png`, `icon-school.png`, `icon-tv.png` | Browser tabs and iPhone home screens | 180x180 icons (corners filled with the border color so iOS shows no black corners). Portal icon: `manage.html` and `home.html`. Bar icon: `m.html`. School icon: `school.html`. Bar TV icon (wooden Garage Mahal sign logo): `index.html`. `desktop.html`, `checkin.html` and `vote.html` have no icon yet |
 
 Shared: `settings.js` is loaded by every page. `m.css` is also used by the desktop page. Pages are plain HTML and JavaScript; no build step.
 
