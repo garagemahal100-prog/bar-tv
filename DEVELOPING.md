@@ -214,7 +214,8 @@ One Worker serves everything dynamic. Its source is **not stored in this repo**;
 | `/dig` (POST), `/dig/board` | public | Booty Hunt bar leaderboard |
 | `/taps`, `/open` | public (read) | Live beer list and the Open/Closed badge |
 | `/taps/edit`, `/open/edit`, `/events/edit` (POST) | PIN | Edited from the portal's Bar tab |
-| `/home`, `/home/edit` (POST) | PIN or TV key | Household calendar, to do list and reminders |
+| `/home` | PIN or TV key | Household calendar, to do list and reminders |
+| `/home/edit` (POST) | PIN; a TV key may only check off a to-do or mark a reminder done | Edit the to do list and reminders |
 | `/home/pair` | TV | Pairs a household TV; the TV then holds a key in its browser |
 | `/school` | PIN or TV key | Drop off and pickup for a week (`?week=YYYY-MM-DD`) |
 | `/school/edit` (POST) | PIN | Save a week, or the usual week |
@@ -239,7 +240,7 @@ One Worker serves everything dynamic. Its source is **not stored in this repo**;
 ### Sign-in rules
 
 - The PIN is sent in a header and checked in the Worker against `HOME_PIN`. Twelve wrong tries from one address lock that address out for a while.
-- A signed-in phone keeps the PIN in its own browser storage (`homepin`). Signing out clears it. A paired TV keeps a TV key (`hometv`) that can only read.
+- A signed-in phone keeps the PIN in its own browser storage (`homepin`). Signing out clears it. A paired TV keeps a TV key (`hometv`) that can read, check off a to-do and mark a reminder done, and nothing else (no adding, deleting or editing).
 - Public pages never load household data. The desktop page contains no household code at all.
 
 ### Performance rule
@@ -253,6 +254,7 @@ Cloudflare's free plan allows about 10 ms of CPU per request. The `/home` route 
 - "Save this week" writes `s:wk:<monday>`. "Use this for every week" also writes `s:def` (closed days are never copied into the usual week).
 - Reading a week: its own record wins, else the usual week, else blank. On Saturday and Sunday the default week is next week.
 - Touchscreens: tap an event or reminder on the month, week or agenda page to open a detail card (title, full date, time, place; repeat for reminders). The page timer pauses while it is open; tap anywhere to close, or it closes after 30 seconds and paging resumes 8 seconds later. Events and reminders carry `data-tap` indexes into a list rebuilt each page (`TAP` in `home.js`).
+- Touchscreens: tap a to-do to check it off (tap again to undo). On the Maintenance page, tap an item once to arm it ("tap again to mark done"), and again within 4 seconds to confirm. The TV sends `POST /home/edit` with its TV key; the Worker accepts a TV key only for `todo/toggle` and `rem/done` (`tvOk` in `handleHomeEdit`). Deploy the Worker before relying on this.
 - Touchscreens: swipe left for the next household page and swipe right for the previous one (`next(dir)` in `home.js`). The normal timer keeps running and restarts from the page you land on. A swipe needs at least 60 px sideways, mostly horizontal, under 0.9 seconds.
 - The TV slide (`schoolPage` in `home.js`) sits after the Week page, is skipped when the week is blank, and shows today highlighted. `school.html` shows the same data for phones.
 

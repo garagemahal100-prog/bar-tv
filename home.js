@@ -189,7 +189,7 @@
     if (k === 1) return (n > 40 ? 2 : 1) * 49 + 24;
     return Math.min(3, Math.ceil(n / 52)) * 41 + 24;
   }
-  function tdItem(x, done) { return '<div class="td-i t' + tdTier(x.text) + (done ? ' done' : '') + '"><span>' + esc(x.text) + '</span></div>'; }
+  function tdItem(x, done) { return '<div class="td-i t' + tdTier(x.text) + (done ? ' done' : '') + '" data-act="td:' + esc(x.id) + '"><span>' + esc(x.text) + '</span></div>'; }
   function todo(idx) {
     var l = (data && data.todos) || [], open = [], done = [], i, H = 800;
     for (i = 0; i < l.length; i++) (l[i].done ? done : open).push(l[i]);
@@ -253,7 +253,7 @@
       if (late) { var dd = t - x.n; lab = dd + (dd === 1 ? ' DAY LATE' : ' DAYS LATE'); sub = 'was due ' + dlabel(x.n); }
       else { lab = x.n === t ? 'TODAY' : x.n === t + 1 ? 'TOMORROW' : dlabel(x.n); if (x.r.time) sub = t12(x.r.time); }
       var last = x.r.last ? 'last done ' + dlabel(pdn(x.r.last)).slice(4) + (t - pdn(x.r.last) > 180 ? ' ' + dp(pdn(x.r.last)).y : '') : '';
-      h += '<div class="rl-i' + (late ? ' late' : x.n === t ? ' now' : '') + '"><div class="d">' + lab + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="w' + (long ? ' sm' : '') + '">' + esc(x.r.text) + '</div><div class="r">' + repLabel(x.r) + (last ? '<small>' + last + '</small>' : '') + '</div></div>';
+      h += '<div class="rl-i' + (late ? ' late' : x.n === t ? ' now' : '') + '" data-act="rl:' + esc(x.r.id) + '"><div class="d">' + lab + (sub ? '<small>' + sub + '</small>' : '') + '</div><div class="w' + (long ? ' sm' : '') + '">' + esc(x.r.text) + '</div><div class="r">' + repLabel(x.r) + (last ? '<small>' + last + '</small>' : '') + '</div></div>';
     }
     if (rows.length > shown) h += '<div class="td-s" style="margin-top:12px">+' + (rows.length - shown) + ' MORE</div>';
     return frame('MAINTENANCE', h, idx);
@@ -313,6 +313,45 @@
     nextTimer = setTimeout(next, PAGES[pi][1] * 1000);
   }
 
+  /* check off a to-do (tap again to undo) or mark a maintenance item done (tap twice, to avoid accidents) */
+  var busy = false, armed = null, armTimer = null;
+  function toast(m) {
+    var t = document.createElement('div');
+    t.className = 'toast'; t.textContent = m;
+    stage.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 3500);
+  }
+  function rerender() {
+    TAP = [];
+    show(BUILD[PAGES[pi][0]](pi));
+    clearTimeout(nextTimer);
+    nextTimer = setTimeout(next, 20000);
+  }
+  function act(el) {
+    var a = el.getAttribute('data-act').split(':'), kind = a[0], id = a[1];
+    if (busy) return;
+    if (kind === 'rl' && armed !== id) {
+      clearTimeout(armTimer);
+      var old = stage.querySelectorAll('.rl-i.arm');
+      for (var i = 0; i < old.length; i++) old[i].classList.remove('arm');
+      armed = id; el.classList.add('arm');
+      armTimer = setTimeout(function () { el.classList.remove('arm'); armed = null; }, 4000);
+      clearTimeout(nextTimer); nextTimer = setTimeout(next, 20000);
+      return;
+    }
+    busy = true; armed = null; clearTimeout(armTimer);
+    var body = kind === 'td' ? { kind: 'todo', op: 'toggle', id: id } : { kind: 'rem', op: 'done', id: id };
+    fetch(base + '/home/edit', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Home-Tv': getTv() || '' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        busy = false;
+        if (!x.ok || !x.j.list) throw 0;
+        if (kind === 'td') data.todos = x.j.list; else data.rem = x.j.list;
+        rerender();
+      })
+      .catch(function () { busy = false; toast('Could not save. Try again.'); });
+  }
+
   /* tap an event or reminder to see its details; the page timer pauses while the card is open */
   var FDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var FMON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -350,6 +389,9 @@
   stage.addEventListener('click', function (e) {
     if (card) { closeCard(); return; }
     var n = e.target;
+    while (n && n !== stage && !(n.getAttribute && n.getAttribute('data-act'))) n = n.parentNode;
+    if (n && n !== stage) { act(n); return; }
+    n = e.target;
     while (n && n !== stage && !(n.getAttribute && n.getAttribute('data-tap'))) n = n.parentNode;
     if (!n || n === stage) return;
     var t = TAP[+n.getAttribute('data-tap')];
