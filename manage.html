@@ -12,7 +12,7 @@
   body{margin:0;background:#161a24;color:#f4efe6;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;padding:18px 16px 60px;max-width:520px;margin:0 auto}
   h1{margin:6px 0 14px;font-size:26px}
   .tabs{display:flex;gap:8px;margin-bottom:16px}
-  .tabs button{flex:1;padding:12px 2px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#cfd3df;font-size:15px;font-weight:700}
+  .tabs button{flex:1;padding:12px 2px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#cfd3df;font-size:13px;font-weight:700}
   .tabs button.on{border-color:#e9c46a;color:#e9c46a}
   input,select,button.go{font-size:18px;padding:12px;border-radius:10px;border:2px solid #343c52;background:#1f2431;color:#f4efe6;width:100%;margin-bottom:10px}
   button.go{background:#e9c46a;color:#161a24;font-weight:700;border-color:#e9c46a}
@@ -81,7 +81,7 @@
   <div class="msg" id="lm"></div>
 </div>
 <div id="app" class="hide">
-  <div class="tabs"><button data-t="todo" class="on">To do</button><button data-t="rem">Reminders</button><button data-t="tv">TV</button><button data-t="school">School</button><button data-t="bar">Bar</button></div>
+  <div class="tabs"><button data-t="todo" class="on">To do</button><button data-t="rem">Reminders</button><button data-t="tv">TV</button><button data-t="school">School</button><button data-t="bday">Birthdays</button><button data-t="bar">Bar</button></div>
   <div class="msg" id="m"></div>
 
   <div id="p-todo">
@@ -116,6 +116,17 @@
     <button class="go" id="ssave">Save this week</button>
     <button class="sub" id="sall">Use this for every week</button>
     <div class="hint">Every week uses your usual week unless you save one just for that week. School closed days only apply to the week you save them in. The bookmarkable page is school.html.</div>
+  </div>
+
+  <div id="p-bday" class="hide">
+    <h2>Birthdays</h2>
+    <div class="hint">On the day, the household TV shows a full-screen birthday card with the name over your birthday picture. Add the birth year if you want it to say how old they turn.</div>
+    <input id="bname" placeholder="Name" maxlength="40">
+    <select id="bmon"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
+    <input id="bdd" type="number" min="1" max="31" placeholder="Day of month" inputmode="numeric">
+    <input id="byear" type="number" min="1900" max="2100" placeholder="Birth year (optional)" inputmode="numeric">
+    <button class="go" id="badd">Add birthday</button>
+    <div id="blist"></div>
   </div>
 
   <div id="p-bar" class="hide">
@@ -179,7 +190,7 @@
   function signedIn() { $('login').className = 'hide'; $('app').className = ''; refresh(); }
   function refresh() {
     var t = today();
-    call('/home?from=' + t + '&to=' + t).then(function (j) { todos(j.todos); rems(j.rem); $('cal').textContent = j.cal ? 'Google Calendar is connected.' : 'Google Calendar is not connected yet.'; })
+    call('/home?from=' + t + '&to=' + t).then(function (j) { todos(j.todos); rems(j.rem); bdays(j.bdays || []); $('cal').textContent = j.cal ? 'Google Calendar is connected.' : 'Google Calendar is not connected yet.'; })
       .catch(function (e) { if (/PIN/.test(e.message)) { signOut(); $('lm').textContent = e.message; } else say(e.message); });
   }
   function signOut() { try { localStorage.removeItem('homepin'); } catch (e) {} pin = ''; $('app').className = 'hide'; $('login').className = ''; }
@@ -395,7 +406,18 @@
     });
     $('rlist').innerHTML = h || '<div class="hint">No reminders.</div>';
   }
-  function edit(body) { say(''); return call('/home/edit', body).then(function (j) { if (body.kind === 'todo') todos(j.list); else if (body.kind === 'rem') rems(j.list); return j; }).catch(function (e) { say(e.message); }); }
+  function bdays(l) {
+    var h = '';
+    l.forEach(function (x) { h += '<div class="row"><div class="t">' + esc(x.name) + '<small>' + MON[x.m - 1] + ' ' + x.d + (x.y ? ' &middot; born ' + x.y : '') + '</small></div><button class="x" data-bdel="' + x.id + '">&times;</button></div>'; });
+    $('blist').innerHTML = h || '<div class="hint">No birthdays yet.</div>';
+  }
+  $('badd').onclick = function () {
+    var n = $('bname').value;
+    if (!n.trim()) return;
+    edit({ kind: 'bday', op: 'add', name: n, m: $('bmon').value, d: $('bdd').value, y: $('byear').value }).then(function (j) { if (j && j.ok) { $('bname').value = ''; $('bdd').value = ''; $('byear').value = ''; } });
+  };
+  $('blist').onclick = function (e) { var d = e.target.getAttribute('data-bdel'); if (d && confirm('Delete this birthday?')) edit({ kind: 'bday', op: 'del', id: d }); };
+  function edit(body) { say(''); return call('/home/edit', body).then(function (j) { if (body.kind === 'todo') todos(j.list); else if (body.kind === 'rem') rems(j.list); else if (body.kind === 'bday') bdays(j.list); return j; }).catch(function (e) { say(e.message); }); }
 
   $('tadd').onclick = function () {
     var v = $('ttext').value; if (!v.trim()) return;

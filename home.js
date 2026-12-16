@@ -7,7 +7,7 @@
   var MON = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
   var DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   var DOWL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var PAGES = [['month', 22], ['week', 22], ['school', 18], ['agenda', 22], ['todo', 16], ['rem', 16]];
+  var PAGES = [['bday', 20], ['month', 22], ['week', 22], ['school', 18], ['agenda', 22], ['todo', 16], ['rem', 16]];
   var school = null;
 
   function fit() {
@@ -312,7 +312,22 @@
     h += '</div><div class="sc-key"><span class="c"><i></i>CHRIS</span><span class="a"><i></i>ANNA</span></div>';
     return frame('DROP OFF AND PICKUP', h, idx);
   }
-  var BUILD = { month: month, week: week, school: schoolPage, agenda: agenda, todo: todo, rem: rems };
+  function isLeap(y) { return y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0); }
+  // A full-screen birthday card, only on the day (null otherwise, so the rotation skips it). A Feb 29 birthday shows on Feb 28 in other years.
+  function bdayPage(idx) {
+    var l = (data && data.bdays) || [], p = dp(nowET().day), hit = [], i;
+    for (i = 0; i < l.length; i++) {
+      var bm = l[i].m, bd = l[i].d;
+      if (bm === 2 && bd === 29 && !isLeap(p.y)) bd = 28;
+      if (bm === p.m && bd === p.d) hit.push(l[i]);
+    }
+    if (!hit.length) return null;
+    var names = hit.map(function (b) { return esc(b.name).toUpperCase(); }).join(' &amp; '), n = names.length;
+    var fs = n <= 10 ? 240 : n <= 16 ? 190 : n <= 24 ? 140 : 100, ages = [];
+    for (i = 0; i < hit.length; i++) if (hit[i].y && p.y - hit[i].y > 0) ages.push(hit.length === 1 ? 'Turns ' + (p.y - hit[i].y) + ' today' : esc(hit[i].name) + ' turns ' + (p.y - hit[i].y));
+    return '<div class="hm bday"><div class="bd-in"><small>HAPPY BIRTHDAY</small><h1 style="font-size:' + fs + 'px">' + names + '</h1>' + (ages.length ? '<p>' + ages.join('  &middot;  ') + '</p>' : '') + '</div></div>';
+  }
+  var BUILD = { bday: bdayPage, month: month, week: week, school: schoolPage, agenda: agenda, todo: todo, rem: rems };
 
   /* ---- showing pages ---- */
   var layers = [document.createElement('div'), document.createElement('div')], cur = 0;

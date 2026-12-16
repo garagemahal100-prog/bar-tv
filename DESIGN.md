@@ -84,7 +84,7 @@ Design reasons for the school slide:
 
 ### Management portal (manage.html)
 
-Tabs: To do, Reminders, TV, School, Bar (School sits before Bar by request).
+Tabs: To do, Reminders, TV, School, Birthdays, Bar (School sits before Bar by request; tab text is 13 px so six fit on a phone).
 
 To do tab: category chips under the text box (the suggested one is outlined in gold with dashes, a tapped one is solid gold), sub-tabs under the Add button (All plus each category that has open items, with counts, scrolling sideways on a phone), and a small category menu on every row to move an item. Category colors avoid orange next to blue or green: Home gold, Errands blue, Financial purple, Kids/School coral, Appointments aqua, Yard green, Shopping silver, Other grey. On the household TV the To do page groups open items under the same colored headings; a heading always travels with its first item so it never sits alone at the bottom of a column. Finished items disappear the next day.
 
@@ -94,6 +94,12 @@ Design reasons for the School tab:
 - Same grouping as the TV (Drop Off block, Pick Up block) so editing matches viewing.
 - Each child row has two big buttons (Chris, Anna) and a small Closed button; the closed state greys the row in both blocks because a closed day applies to the whole day.
 - Two save buttons: "Save this week" for a one-off change and "Use this for every week" for the usual routine. A button reads "Saving..." then "Saved" so a tap always gives feedback.
+
+### Birthday card (household TV)
+
+![TV birthday card](mockup-tv-birthday.svg)
+
+A full-screen card that only appears in the rotation on the day. The picture is chosen by the family (made with an image generator, with no text in it); the name and "Happy Birthday" are drawn by the site so the spelling is always right and the text stays sharp. The picture keeps its middle calm on purpose: large cream text with a soft shadow, a gold "HAPPY BIRTHDAY", and a faint dark glow in the center so the name reads on any background. Long names shrink in steps (240, 190, 140 and 100 px).
 
 ### School page (school.html)
 
@@ -120,6 +126,7 @@ Reason: a read-only page that is quick to open from a home-screen icon. It uses 
 - `mockup-tv-rotation.svg`: a few of the TV screens.
 - `mockup-mobile.svg`: the mobile Tonight tab.
 - `mockup-desktop.svg`: the desktop three-column page.
+- `mockup-tv-birthday.svg`: the birthday card.
 - `mockup-tv-school.svg`: the household TV school slide.
 - `mockup-portal-school.svg`: the portal School tab.
 

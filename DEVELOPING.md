@@ -189,7 +189,7 @@ Team ids: Hurricanes 7, Lightning 20, Bucs 27, Rays 30, FSU 52 (football, basket
 | `checkin.html`, `vote.html` | Guests (public) | Check-in with the rotating code and the "Who wins tonight?" vote |
 | `openbadge.js` | TV and mobile | Shows the Open/Closed badge from the Worker `/open` |
 | `home.html`, `home.js`, `home.css` | Household TV (private, paired) | 1920x1080 household display: month, week, school, agenda, to do, reminders |
-| `manage.html` | Household phones (PIN) | The management portal. Tabs: To do, Reminders, TV, School, Bar |
+| `manage.html` | Household phones (PIN) | The management portal. Tabs: To do, Reminders, TV, School, Birthdays, Bar |
 | `school.html` | Household phones (PIN) | Read-only bookmarkable drop off and pickup page |
 | `icon-portal.png`, `icon-bar.png`, `icon-school.png`, `icon-tv.png` | Browser tabs and iPhone home screens | 180x180 icons (corners filled with the border color so iOS shows no black corners). Portal icon: `manage.html` and `home.html`. Bar icon: `m.html`. School icon: `school.html`. Bar TV icon (wooden Garage Mahal sign logo): `index.html`. `desktop.html`, `checkin.html` and `vote.html` have no icon yet |
 
@@ -234,6 +234,7 @@ One Worker serves everything dynamic. Its source is **not stored in this repo**;
 | `o:cfg` | Open/Closed badge |
 | `b:taps`, `b:events` | Live taps and the bar's own events |
 | `h:todos`, `h:rem`, `h:tvs`, `h:pair:*` | Household to do list, reminders, paired TVs, pairing codes |
+| `h:bdays` | Household birthdays: `{ id, name, m, d, y? }` (month, day, optional birth year) |
 | `s:def` | School: the usual week (drop off and pickup only) |
 | `s:wk:<monday>` | School: one week's own choices, expires after 400 days |
 
@@ -249,6 +250,7 @@ Cloudflare's free plan allows about 10 ms of CPU per request. The `/home` route 
 
 ## Household portal and school tracker
 
+- **Birthday card:** the portal Birthdays tab edits `h:bdays` (`kind: bday`, ops `add` and `del`, PIN only; the `/home` response includes `bdays`). `bdayPage` in `home.js` is the first page of the rotation and returns nothing, so is skipped, except on someone's birthday (a Feb 29 birthday shows on Feb 28 in other years). It shows the name large over `birthday.jpg` (or `birthday.png`) in the repo root, with the age if a birth year is stored. Two birthdays on one day share one card. To change the picture, upload a new 1920x1080 `birthday.jpg` (about 150 KB) and bump the `?v=` on `home.css` in `home.html`.
 - **To do categories:** Home, Errands, Financial, Kids/School, Appointments (includes car and vehicle appointments), Yard, Shopping and Other. A to-do stores `cat` (one of `home, errands, money, kids, appts, yard, shop, other`). While typing, the portal highlights a suggestion from keywords (`catGuess`, `CATRX` in `manage.html` and the same copy in `home.js`: keep both in step); you can tap another chip. An item with no saved `cat` (older items) is sorted by the same keywords each time it is shown, and moving it saves the choice (`op: cat`). The portal has sub-tabs (All plus each category that has open items). The TV groups open items under colored headings in this order.
 - **Finished to-dos clear the next day:** checking one off stores `dt` (the household-time date). Once that date has passed, the Worker hides it (`/home`) and deletes it on the next save (`pruneTodos`). Un-checking the same day removes `dt`. Items finished before this feature get today's date the first time the list is saved.
 - `manage.html` School tab mirrors the display: a **Drop Off** block and a **Pick Up** block; each day lists William and Olivia with Chris and Anna buttons and a Closed button per child. Tapping the chosen name again clears it.
