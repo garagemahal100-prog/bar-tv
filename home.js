@@ -441,6 +441,34 @@
     }, { passive: true });
   })();
 
+  /* desktop: two-finger sideways swipe on a trackpad, and the left and right arrow keys */
+  (function () {
+    var acc = 0, quiet = 0, locked = false;
+    window.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; /* mostly vertical: leave it alone */
+      e.preventDefault(); /* stops the browser treating it as Back/Forward */
+      var now = Date.now();
+      if (locked) { quiet = now; if (now - quiet < 0) return; }
+      if (card) return;
+      if (locked) { if (now - quiet > 250) locked = false; else return; }
+      acc += e.deltaX;
+      if (Math.abs(acc) < 80) return;
+      var dir = acc > 0 ? 1 : -1;
+      acc = 0; locked = true; quiet = now;
+      next(dir);
+      var unlock = function () { if (Date.now() - quiet > 250) { locked = false; } else setTimeout(unlock, 100); };
+      setTimeout(unlock, 400);
+    }, { passive: false });
+    window.addEventListener('wheel', function () { quiet = Date.now(); }, { passive: true, capture: true });
+    document.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key === 'Escape' && card) { closeCard(); return; }
+      if (card) return;
+      if (e.key === 'ArrowRight' || e.keyCode === 39) next(1);
+      else if (e.key === 'ArrowLeft' || e.keyCode === 37) next(-1);
+    });
+  })();
+
   /* ---- data and pairing ---- */
   function getTv() { try { return localStorage.getItem('hometv'); } catch (e) { return null; } }
   function load() {
