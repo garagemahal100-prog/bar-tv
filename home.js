@@ -182,6 +182,23 @@
     var body = '<div class="ag" style="height:' + (1080 - 120 - 64 - 26) + 'px"><div class="ag-t"><h2>TODAY</h2>' + (today || '<div class="ag-empty">Nothing planned today</div>') + '</div><div class="ag-r"><h2>COMING UP</h2>' + r + '</div></div>';
     return frame('AGENDA', body, idx);
   }
+  var CATS = [['home', 'Home', '#e9c46a'], ['errands', 'Errands', '#7fb2e0'], ['money', 'Financial', '#b79ae0'], ['kids', 'Kids/School', '#e88f8f'], ['appts', 'Appointments', '#8fd6c8'], ['yard', 'Yard', '#9bd16f'], ['shop', 'Shopping', '#cfd3df'], ['other', 'Other', '#8b93a7']];
+  var CATRX = [
+    ['money', /\b(pay|bills?|invoice|taxes|tax|insurance|bank|budget|deposit|mortgage|loan|credit|refund|rent|hoa|payment|venmo|transfer|401k|ira|accountant|cpa|statement)\b/i],
+    ['appts', /\b(appointments?|appt|doctor|dr|dentist|dental|vet|check-?up|physical|schedule|book|reservation|oil change|tires?|inspection|registration|dmv|brakes|mechanic|alignment|haircut|optometrist|therapist|car wash|car|truck|vehicle)\b/i],
+    ['kids', /\b(william|olivia|school|teacher|homework|permission|field trip|pta|daycare|camp|recital|uniform|backpack|forms?|tutor|lunch money)\b/i],
+    ['yard', /\b(yard|lawn|mow|mowing|grass|leaves|rake|mulch|garden|plant|plants|trees?|hedges?|weeds?|sprinklers?|irrigation|fence|pressure wash|deck|patio|shrubs?|fertilizer|trim)\b/i],
+    ['errands', /\b(pick up|pickup|drop off|return|post office|mail|ship|dry clean(ing)?|pharmacy|prescription|gas|groceries|grocery|store|donate|library|errand|costco|target|walmart)\b/i],
+    ['shop', /\b(buy|order|amazon|stock up|restock|shopping|purchase)\b/i],
+    ['home', /\b(fix|repair|replace|install|paint|clean|gutters?|leak|leaky|faucet|toilet|sink|drain|light|bulb|filters?|hvac|furnace|ac|smoke|detector|caulk|door|window|windows|roof|attic|garage|basement|closet|shelf|shelves|drywall|outlet|plumb\w*|electric\w*|water heater|floor|flooring|tile|assemble|organi[sz]e|declutter|clog\w*|screens?|batter(y|ies)|hang|mount)\b/i]
+  ];
+  function catGuess(t) {
+    t = String(t || '');
+    for (var i = 0; i < CATRX.length; i++) if (CATRX[i][1].test(t)) return CATRX[i][0];
+    return 'other';
+  }
+  function catInfo(id) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === id) return CATS[i]; return CATS[CATS.length - 1]; }
+  function catOf(x) { return x.cat || catGuess(x.text); }
   function tdTier(t) { var n = (t || '').length; return n <= 34 ? 0 : n <= 66 ? 1 : 2; }
   function tdH(t) {
     var n = (t || '').length, k = tdTier(t);
@@ -195,7 +212,17 @@
     for (i = 0; i < l.length; i++) (l[i].done ? done : open).push(l[i]);
     if (!l.length) return frame('TO DO', '<div class="empty">NOTHING ON THE LIST</div>', idx);
     var ents = [], total = 0;
-    for (i = 0; i < open.length; i++) ents.push({ h: tdH(open[i].text), html: tdItem(open[i], false), open: true });
+    var dec = open.map(function (x, n) { var k = catOf(x), o = 0; for (var q = 0; q < CATS.length; q++) if (CATS[q][0] === k) o = q; return { x: x, o: o, n: n, k: k }; });
+    dec.sort(function (a, b) { return a.o - b.o || a.n - b.n; });
+    var lastCat = null;
+    for (i = 0; i < dec.length; i++) {
+      var ci = catInfo(dec[i].k), it = tdItem(dec[i].x, false), ih = tdH(dec[i].x.text);
+      if (dec[i].k !== lastCat) {
+        /* the heading travels with its first item so it never sits alone at the foot of a column */
+        ents.push({ h: 56 + ih, html: '<div class="td-s" style="color:' + ci[2] + '">' + ci[1].toUpperCase() + '</div>' + it, open: true });
+        lastCat = dec[i].k;
+      } else ents.push({ h: ih, html: it, open: true });
+    }
     if (!open.length) ents.push({ h: 56, html: '<div class="td-s">ALL DONE</div>' });
     if (done.length) {
       ents.push({ h: 56, html: '<div class="td-s">DONE</div>' });

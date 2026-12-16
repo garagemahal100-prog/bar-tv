@@ -86,6 +86,8 @@ Design reasons for the school slide:
 
 Tabs: To do, Reminders, TV, School, Bar (School sits before Bar by request).
 
+To do tab: category chips under the text box (the suggested one is outlined in gold with dashes, a tapped one is solid gold), sub-tabs under the Add button (All plus each category that has open items, with counts, scrolling sideways on a phone), and a small category menu on every row to move an item. Category colors avoid orange next to blue or green: Home gold, Errands blue, Financial purple, Kids/School coral, Appointments aqua, Yard green, Shopping silver, Other grey. On the household TV the To do page groups open items under the same colored headings; a heading always travels with its first item so it never sits alone at the bottom of a column. Finished items disappear the next day.
+
 ![Portal school tab](mockup-portal-school.svg)
 
 Design reasons for the School tab:

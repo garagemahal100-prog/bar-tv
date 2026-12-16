@@ -249,6 +249,8 @@ Cloudflare's free plan allows about 10 ms of CPU per request. The `/home` route 
 
 ## Household portal and school tracker
 
+- **To do categories:** Home, Errands, Financial, Kids/School, Appointments (includes car and vehicle appointments), Yard, Shopping and Other. A to-do stores `cat` (one of `home, errands, money, kids, appts, yard, shop, other`). While typing, the portal highlights a suggestion from keywords (`catGuess`, `CATRX` in `manage.html` and the same copy in `home.js`: keep both in step); you can tap another chip. An item with no saved `cat` (older items) is sorted by the same keywords each time it is shown, and moving it saves the choice (`op: cat`). The portal has sub-tabs (All plus each category that has open items). The TV groups open items under colored headings in this order.
+- **Finished to-dos clear the next day:** checking one off stores `dt` (the household-time date). Once that date has passed, the Worker hides it (`/home`) and deletes it on the next save (`pruneTodos`). Un-checking the same day removes `dt`. Items finished before this feature get today's date the first time the list is saved.
 - `manage.html` School tab mirrors the display: a **Drop Off** block and a **Pick Up** block; each day lists William and Olivia with Chris and Anna buttons and a Closed button per child. Tapping the chosen name again clears it.
 - Stored shape: `kids` has `w` (William) and `o` (Olivia), each an array of 5 days (Monday to Friday) of `{ c: 0|1, d: 'c'|'a'|'', p: 'c'|'a'|'' }` where `c` is closed, `d` drop off, `p` pickup, `'c'` Chris, `'a'` Anna.
 - "Save this week" writes `s:wk:<monday>`. "Use this for every week" also writes `s:def` (closed days are never copied into the usual week).

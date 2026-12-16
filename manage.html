@@ -34,6 +34,10 @@
   .row .acts{display:flex;align-items:center;gap:4px;flex:none}
   .okb{background:#6fb3a0;color:#161a24;border:0;border-radius:8px;font-size:15px;font-weight:700;padding:9px 12px}
   .late{color:#ff8a65}
+  #tcats button.on,#tsub button.on{border-color:#e9c46a;color:#e9c46a;background:#2a2f3f}
+  #tcats button.sug{border-color:#e9c46a;border-style:dashed;color:#e9c46a}
+  #tsub{overflow-x:auto;flex-wrap:nowrap}#tsub button{flex:none}
+  .row .ctag{flex:none;margin:0 6px;max-width:118px;background:#161a24;border:1px solid #343c52;border-radius:10px;font-size:12px;padding:4px 2px}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
   .chips button{background:#1f2431;color:#cfd3df;border:2px solid #343c52;border-radius:18px;padding:7px 12px;font-size:14px}
   .every{display:flex;gap:8px}
@@ -83,7 +87,9 @@
   <div id="p-todo">
     <input id="ttext" placeholder="Add a to-do" maxlength="120">
     <div class="cnt" id="tcnt">0 / 120 &middot; about 60 or fewer reads best on the TV</div>
+    <div class="chips" id="tcats"></div>
     <button class="go" id="tadd">Add</button>
+    <div class="chips" id="tsub"></div>
     <div id="tlist"></div>
     <button class="sub" id="tclear">Clear finished items</button>
   </div>
@@ -322,7 +328,46 @@
     $('etitle').value = ''; $('etime').value = ''; $('eplace').value = '';
   };
 
+  var CATS = [['home', 'Home', '#e9c46a'], ['errands', 'Errands', '#7fb2e0'], ['money', 'Financial', '#b79ae0'], ['kids', 'Kids/School', '#e88f8f'], ['appts', 'Appointments', '#8fd6c8'], ['yard', 'Yard', '#9bd16f'], ['shop', 'Shopping', '#cfd3df'], ['other', 'Other', '#8b93a7']];
+  var CATRX = [
+    ['money', /\b(pay|bills?|invoice|taxes|tax|insurance|bank|budget|deposit|mortgage|loan|credit|refund|rent|hoa|payment|venmo|transfer|401k|ira|accountant|cpa|statement)\b/i],
+    ['appts', /\b(appointments?|appt|doctor|dr|dentist|dental|vet|check-?up|physical|schedule|book|reservation|oil change|tires?|inspection|registration|dmv|brakes|mechanic|alignment|haircut|optometrist|therapist|car wash|car|truck|vehicle)\b/i],
+    ['kids', /\b(william|olivia|school|teacher|homework|permission|field trip|pta|daycare|camp|recital|uniform|backpack|forms?|tutor|lunch money)\b/i],
+    ['yard', /\b(yard|lawn|mow|mowing|grass|leaves|rake|mulch|garden|plant|plants|trees?|hedges?|weeds?|sprinklers?|irrigation|fence|pressure wash|deck|patio|shrubs?|fertilizer|trim)\b/i],
+    ['errands', /\b(pick up|pickup|drop off|return|post office|mail|ship|dry clean(ing)?|pharmacy|prescription|gas|groceries|grocery|store|donate|library|errand|costco|target|walmart)\b/i],
+    ['shop', /\b(buy|order|amazon|stock up|restock|shopping|purchase)\b/i],
+    ['home', /\b(fix|repair|replace|install|paint|clean|gutters?|leak|leaky|faucet|toilet|sink|drain|light|bulb|filters?|hvac|furnace|ac|smoke|detector|caulk|door|window|windows|roof|attic|garage|basement|closet|shelf|shelves|drywall|outlet|plumb\w*|electric\w*|water heater|floor|flooring|tile|assemble|organi[sz]e|declutter|clog\w*|screens?|batter(y|ies)|hang|mount)\b/i]
+  ];
+  function catGuess(t) {
+    t = String(t || '');
+    for (var i = 0; i < CATRX.length; i++) if (CATRX[i][1].test(t)) return CATRX[i][0];
+    return 'other';
+  }
+  function catInfo(id) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === id) return CATS[i]; return CATS[CATS.length - 1]; }
+  function catOf(x) { return x.cat || catGuess(x.text); }
+  var TL = [], subCat = 'all', pick = null;
+  function drawChips() {
+    var g = $('ttext').value.trim() ? catGuess($('ttext').value) : null, h = '';
+    CATS.forEach(function (c) { h += '<button data-pc="' + c[0] + '" class="' + (pick === c[0] ? 'on' : (!pick && g === c[0] ? 'sug' : '')) + '">' + c[1] + '</button>'; });
+    $('tcats').innerHTML = h;
+  }
   function todos(l) {
+    TL = l;
+    var cnt = {}, tabs = '<button data-sc="all" class="' + (subCat === 'all' ? 'on' : '') + '">All ' + l.filter(function (x) { return !x.done; }).length + '</button>';
+    l.forEach(function (x) { if (!x.done) { var k = catOf(x); cnt[k] = (cnt[k] || 0) + 1; } });
+    if (subCat !== 'all' && !cnt[subCat]) subCat = 'all';
+    CATS.forEach(function (c) { if (cnt[c[0]]) tabs += '<button data-sc="' + c[0] + '" class="' + (subCat === c[0] ? 'on' : '') + '">' + c[1] + ' ' + cnt[c[0]] + '</button>'; });
+    $('tsub').innerHTML = tabs;
+    var shown = l.filter(function (x) { return subCat === 'all' || catOf(x) === subCat; });
+    var open = shown.filter(function (x) { return !x.done; }), done = shown.filter(function (x) { return x.done; }), h = '';
+    open.concat(done).forEach(function (x) {
+      var k = catOf(x), opts = '';
+      CATS.forEach(function (c) { opts += '<option value="' + c[0] + '"' + (c[0] === k ? ' selected' : '') + '>' + c[1] + '</option>'; });
+      h += '<div class="row' + (x.done ? ' done' : '') + '"><div class="box" data-tg="' + x.id + '"></div><div class="t" data-tg="' + x.id + '">' + esc(x.text) + '</div><select class="ctag" data-cs="' + x.id + '" style="color:' + catInfo(k)[2] + '">' + opts + '</select><button class="x" data-del="' + x.id + '">&times;</button></div>';
+    });
+    $('tlist').innerHTML = h || '<div class="hint">Nothing on the list.</div>';
+  }
+  function todosOld(l) {
     var h = '';
     var open = l.filter(function (x) { return !x.done; }), done = l.filter(function (x) { return x.done; });
     open.concat(done).forEach(function (x) { h += '<div class="row' + (x.done ? ' done' : '') + '"><div class="box" data-tg="' + x.id + '"></div><div class="t" data-tg="' + x.id + '">' + esc(x.text) + '</div><button class="x" data-del="' + x.id + '">&times;</button></div>'; });
@@ -352,7 +397,15 @@
   }
   function edit(body) { say(''); return call('/home/edit', body).then(function (j) { if (body.kind === 'todo') todos(j.list); else if (body.kind === 'rem') rems(j.list); return j; }).catch(function (e) { say(e.message); }); }
 
-  $('tadd').onclick = function () { var v = $('ttext').value; if (!v.trim()) return; edit({ kind: 'todo', op: 'add', text: v }).then(function () { $('ttext').value = ''; }); };
+  $('tadd').onclick = function () {
+    var v = $('ttext').value; if (!v.trim()) return;
+    edit({ kind: 'todo', op: 'add', text: v, cat: pick || catGuess(v) }).then(function () { $('ttext').value = ''; pick = null; drawChips(); });
+  };
+  $('ttext').oninput = drawChips;
+  $('tcats').onclick = function (e) { var c = e.target.getAttribute('data-pc'); if (c) { pick = pick === c ? null : c; drawChips(); } };
+  $('tsub').onclick = function (e) { var c = e.target.getAttribute('data-sc'); if (c) { subCat = c; todos(TL); } };
+  $('tlist').onchange = function (e) { var id = e.target.getAttribute('data-cs'); if (id) edit({ kind: 'todo', op: 'cat', id: id, cat: e.target.value }); };
+  drawChips();
   $('ttext').onkeydown = function (e) { if (e.keyCode === 13) $('tadd').onclick(); };
   $('tclear').onclick = function () { edit({ kind: 'todo', op: 'clear' }); };
   $('tlist').onclick = function (e) {
