@@ -443,23 +443,21 @@
 
   /* desktop: two-finger sideways swipe on a trackpad, and the left and right arrow keys */
   (function () {
-    var acc = 0, quiet = 0, locked = false;
+    var acc = 0, last = 0, locked = false;
     window.addEventListener('wheel', function (e) {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; /* mostly vertical: leave it alone */
       e.preventDefault(); /* stops the browser treating it as Back/Forward */
-      var now = Date.now();
-      if (locked) { quiet = now; if (now - quiet < 0) return; }
+      var now = Date.now(), gap = now - last;
+      last = now;
+      if (locked) { if (gap > 250) { locked = false; acc = 0; } else return; } /* wait for the swipe to finish */
       if (card) return;
-      if (locked) { if (now - quiet > 250) locked = false; else return; }
+      if (gap > 300) acc = 0;
       acc += e.deltaX;
       if (Math.abs(acc) < 80) return;
       var dir = acc > 0 ? 1 : -1;
-      acc = 0; locked = true; quiet = now;
+      acc = 0; locked = true;
       next(dir);
-      var unlock = function () { if (Date.now() - quiet > 250) { locked = false; } else setTimeout(unlock, 100); };
-      setTimeout(unlock, 400);
     }, { passive: false });
-    window.addEventListener('wheel', function () { quiet = Date.now(); }, { passive: true, capture: true });
     document.addEventListener('keydown', function (e) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key === 'Escape' && card) { closeCard(); return; }
