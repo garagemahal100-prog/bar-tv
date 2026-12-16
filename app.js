@@ -707,17 +707,32 @@
     }
   }
 
+  // The rotation. Safety rules so a page can never spin and hammer the Worker:
+  // only one rotation runs at a time; every screen stays up at least 5 seconds (a missing or odd length becomes 15);
+  // a screen that fails to draw is skipped; and the whole list is never rebuilt (which re-fetches data) more than once a minute.
+  var looping = false;
   function loop() {
+    if (looping) return;
+    looping = true;
+    var t0 = Date.now();
+    var again = function () {
+      looping = false;
+      setTimeout(loop, Math.max(5000, 60000 - (Date.now() - t0)));
+    };
     buildScreens().then(function (list) {
-      if (!list.length) list = [tapScreen()];
+      if (!list || !list.length) list = [tapScreen()];
       var i = 0;
       (function next() {
-        if (i >= list.length) { loop(); return; }
+        if (i >= list.length) { again(); return; }
         var s = list[i++];
-        var go = function (h) { show(h || s.html); setTimeout(next, s.seconds * 1000); };
+        var secs = Math.max(5, Number(s.seconds) || 15);
+        var go = function (h) {
+          try { show(h || s.html); } catch (e) { /* skip a screen that cannot be drawn */ }
+          setTimeout(next, secs * 1000);
+        };
         if (s.fresh) { Promise.resolve().then(s.fresh).then(go, function () { go(); }); } else { go(); }
       })();
-    });
+    }).catch(function () { again(); });
   }
 
   function fit() {

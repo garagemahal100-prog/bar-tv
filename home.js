@@ -484,9 +484,13 @@
 
   /* ---- data and pairing ---- */
   function getTv() { try { return localStorage.getItem('hometv'); } catch (e) { return null; } }
+  var lastLoad = 0, failUntil = 0, failN = 0;
   function load() {
     var tv = getTv();
     if (!tv || !base) return;
+    var nowMs = Date.now();
+    if (nowMs < failUntil || nowMs - lastLoad < 10000) return; /* at most one load per 10 s, and wait longer after failures */
+    lastLoad = nowMs;
     var n = nowET().day;
     fetch(base + '/home?from=' + ds(n - 40) + '&to=' + ds(n + 70), { headers: { 'X-Home-Tv': tv }, cache: 'no-store' })
       .then(function (r) {
@@ -494,8 +498,8 @@
         if (!r.ok) throw 1;
         return r.json();
       })
-      .then(function (j) { data = j; offline = false; })
-      .catch(function () { offline = true; });
+      .then(function (j) { data = j; offline = false; failN = 0; })
+      .catch(function () { offline = true; failN = Math.min(failN + 1, 6); failUntil = Date.now() + 30000 * failN; });
     fetch(base + '/school', { headers: { 'X-Home-Tv': tv }, cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j) school = j; })

@@ -263,6 +263,17 @@ Cloudflare's free plan allows about 10 ms of CPU per request. The `/home` route 
 - Touchscreens: swipe left for the next household page and swipe right for the previous one (`next(dir)` in `home.js`). The normal timer keeps running and restarts from the page you land on. A swipe needs at least 60 px sideways, mostly horizontal, under 0.9 seconds.
 - The TV slide (`schoolPage` in `home.js`) sits after the Week page, is skipped when the week is blank, and shows today highlighted. `school.html` shows the same data for phones.
 
+## Protection against runaway pages and the free-plan limits
+
+On 15 Dec 2026 a stuck browser page hammered the Worker (about 30 requests a second for most of an hour) and used up Cloudflare's free daily limits (KV reads and total requests), which made School, to dos, birthdays and the household TV fail until midnight UTC. What now prevents it:
+
+- **Edge cache on public read routes (Worker):** `/open` and `/taps` 30 s, `/poll` 10 s, `/checkin/code` 15 s, `/checkin/board` and `/dig/board` 20 s, `/events` 30 s (table `EDGE_TTL`, helper `edgeCached`). A repeat request inside that window never reads KV. Saving an edit (or a vote, check-in or dig) purges the matching cached copy (`edgePurge`), so the person who made the change sees it at once; other screens catch up within the window. **Never cache household routes** (`/home`, `/school`): they are private.
+- **TV key check (Worker):** a paired TV is checked before the wrong-PIN counter and the list of paired TVs is remembered for a minute (`TVS_MEM`), which saves a storage read per TV request. Revoking or pairing clears that memory on the instance that handled it; other instances can honour a revoked key for up to a minute.
+- **Bar TV rotation (`app.js`):** only one rotation runs at a time (`looping`); each screen stays up at least 5 seconds (a missing or invalid length becomes 15); a screen that fails to draw is skipped; and the list is never rebuilt (which re-fetches data) more than once a minute. Keep these rules if you edit `loop()`.
+- **Household TV (`home.js`):** at most one data load per 10 seconds, and after a failure it waits 30 seconds, then 60, 90 and so on up to 3 minutes before trying again.
+- **Rules for new code:** every timer needs a minimum interval; every retry needs a delay that grows; never fetch from inside a loop that is not paced by a timer; and prefer a cached public route over a new KV read on a polling path.
+- **If limits are hit again:** Cloudflare, Workers and Pages, the Worker, Observability, Events, shows the traffic; open one event to see the caller's address and page. KV reads reset at 00:00 UTC (7 PM Eastern in winter). The Workers Paid plan ($5 a month) lifts these limits.
+
 ## Deploying changes (how it is done in practice)
 
 1. **Site files:** upload to GitHub (`github.com/garagemahal100-prog/bar-tv/upload/main` then "Commit changes"). Pages publishes within about 10 minutes because of caching; bump the `?v=` number on `<script>` and `<link>` lines when a script or style changes.
